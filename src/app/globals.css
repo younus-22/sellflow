@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* SellFlow colours. Change them here and every screen follows. */
+@theme {
+  --color-page: #101010;
+  --color-surface: #1a1a1a;
+  --color-raised: #262626;
+  --color-line: #343434;
+  --color-control: #737373;
+  --color-ink: #f8fafc;
+  --color-muted: #b3b7bd;
+
+  --color-primary: #ff7a00;
+  --color-accent: #ffa726;
+  --color-on-primary: #1a1a1a;
+  --color-primary-tint: #33210f;
+
+  --color-waiting: #fdeb9a;
+  --color-waiting-tint: #37331b;
+  --color-good: #8ce8ad;
+  --color-good-tint: #15311f;
+  --color-bad: #ffb0ab;
+  --color-bad-tint: #421c1a;
+  --color-closed: #d4d4d8;
+  --color-closed-tint: #303033;
+}
+
+@theme inline {
+  --font-sans: var(--font-sora), var(--font-bengali), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scrollbar-color: #4a4a4a transparent;
+  }
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-size: 1rem;
+    line-height: 1.5;
+    caret-color: var(--color-primary);
+  }
+  ::selection {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary,
+  label:has(input[type="radio"], input[type="checkbox"]) {
+    cursor: pointer;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,396 @@
+"use client";
+
+import { ArrowLeft, MessageSquare, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
+import { acceptOrderChanges, notify, reviewOrder, sendMessage, updateOrder } from "@/lib/data";
+import {
+  confirmationMessage,
+  deliveryFor,
+  money,
+  normalizePhone,
+  orderChanges,
+  orderTotal,
+  variantName,
+} from "@/lib/orders";
+import { REPLY_WINDOW, formatWhen, formatWhenInline } from "@/lib/time";
+import type { Order, OrderItem, Workspace } from "@/lib/types";
+import { ordersInTab, useOrderTab } from "./orders-list";
+import {
+  Button,
+  DataGate,
+  DetailSkeleton,
+  Dialog,
+  EmptyState,
+  Field,
+  Input,
+  OrderBadge,
+  Section,
+  Select,
+  StockBadge,
+  Textarea,
+  buttonClass,
+} from "./ui";
+
+/** Shows the order in the address, or the first one in the list on a computer. */
+export function OrderPane() {
+  const { id } = useParams<{ id?: string }>();
+  const tab = useOrderTab();
+  return (
+    <DataGate what="this order" skeleton={<DetailSkeleton />}>
+      {(data, now) => {
+        const order = id ? data.orders.find((o) => o.id === id) : ordersInTab(data.orders, tab)[0];
+        if (order) return <OrderDetail key={order.id} order={order} data={data} now={now} />;
+        return id ? (
+          <EmptyState
+            action={
+              <Link href="/orders" className={buttonClass()}>
+                Back to orders
+              </Link>
+            }
+          >
+            This order does not exist, or its customer data was deleted.
+          </EmptyState>
+        ) : (
+          <EmptyState>Choose an order from the list to see its details.</EmptyState>
+        );
+      }}
+    </DataGate>
+  );
+}
+
+function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now: number }) {
+  const router = useRouter();
+  const tab = useOrderTab();
+  const [editing, setEditing] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState(order.note);
+
+  const { variants, products, shop } = data;
+  const convo = data.conversations.find((c) => c.id === order.conversationId);
+  const canReply = convo ? now - new Date(convo.lastCustomerMessageAt).getTime() < REPLY_WINDOW : false;
+  const toReview = order.status === "pending_review";
+  const editable = toReview || order.status === "collecting" || order.status === "awaiting_customer";
+  const changes = toReview ? orderChanges(order, variants, products, shop) : [];
+
+  async function review(status: "confirmed" | "rejected") {
+    setRejecting(false);
+    // Open this order's own address first, so it stays on screen after it leaves the list.
+    router.replace(`/orders/${order.id}?tab=${tab}`, { scroll: false });
+    await reviewOrder(order.id, status, status === "rejected" ? reason.trim() : null);
+  }
+
+  return (
+    <>
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4 lg:p-6">
+        <div className="flex items-center gap-2">
+          <Link href={`/orders?tab=${tab}`} aria-label="Back to orders" className="-ml-3 grid size-11 shrink-0 place-items-center lg:hidden">
+            <ArrowLeft className="size-5" aria-hidden />
+          </Link>
+          <div className="flex-1">
+            <h2 className="text-2xl font-semibold tracking-tight">Order #{order.orderNo}</h2>
+            <p className="text-sm text-muted">{formatWhen(order.createdAt, now)}</p>
+          </div>
+          <OrderBadge status={order.status} />
+        </div>
+
+        {order.reviewedAt && (
+          <p className="text-muted">
+            {order.status === "rejected" ? "Rejected" : "Confirmed"} by {order.reviewedBy}, {formatWhenInline(order.reviewedAt, now)}.
+            {order.rejectReason && <span className="text-ink"> Reason: {order.rejectReason}</span>}
+          </p>
+        )}
+
+        {order.status === "confirmed" && convo && <ConfirmationMessage order={order} data={data} canReply={canReply} />}
+
+        {editing ? (
+          <EditOrder order={order} data={data} onDone={() => setEditing(false)} />
+        ) : (
+          <>
+            <Section
+              title="Items"
+              action={
+                editable && (
+                  <Button variant="ghost" className="-mr-3" onClick={() => setEditing(true)}>
+                    <Pencil className="size-4" aria-hidden />
+                    Edit order
+                  </Button>
+                )
+              }
+            >
+              <ul className="divide-y divide-line">
+                {order.items.map((item) => {
+                  const variant = variants.find((v) => v.id === item.variantId);
+                  return (
+                    <li key={item.variantId} className="flex items-start justify-between gap-4 py-3 first:pt-0">
+                      <div>
+                        <p className="font-medium">{variant ? variantName(variant, products) : "Unknown product"}</p>
+                        <p className="text-muted tabular-nums">
+                          {money(item.unitPrice)} × {item.quantity}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">
+                          <StockBadge stock={item.stockAtSummary} />
+                          {item.stockAtSummary === "preorder" && variant?.preorderNote}
+                        </div>
+                      </div>
+                      <p className="font-medium tabular-nums">{money(item.unitPrice * item.quantity)}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+              <dl className="grid grid-cols-[1fr_auto] gap-y-1.5 border-t border-line pt-3 tabular-nums">
+                <dt className="text-muted">Delivery</dt>
+                <dd className="text-right">{money(order.delivery)}</dd>
+                <dt className="text-lg font-semibold">Total</dt>
+                <dd className="text-right text-lg font-semibold">{money(orderTotal(order))}</dd>
+                {order.offeredPrice && (
+                  <>
+                    <dt className="mt-2 text-waiting">Customer offered</dt>
+                    <dd className="mt-2 text-right font-semibold text-waiting">{money(order.offeredPrice)}</dd>
+                  </>
+                )}
+              </dl>
+            </Section>
+
+            <Section title="Customer">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-medium">{order.customerName}</p>
+                  <p className="text-muted tabular-nums">{order.phone}</p>
+                </div>
+                <a href={`tel:${order.phone}`} className={buttonClass()}>
+                  <Phone className="size-4" aria-hidden />
+                  Call
+                </a>
+              </div>
+              <p className="mt-3">{order.address}</p>
+              <p className="text-muted">{order.insideDhaka ? "Inside Dhaka" : "Outside Dhaka"}</p>
+              <Link href={`/inbox/${order.conversationId}?tab=all`} className="mt-1 -mb-2 inline-flex min-h-11 items-center gap-2 font-semibold text-primary hover:text-accent">
+                <MessageSquare className="size-4" aria-hidden />
+                Open the chat
+              </Link>
+            </Section>
+          </>
+        )}
+
+        <Section title="Internal note">
+          <Field label="Only your team sees this">
+            {(props) => <Textarea {...props} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />}
+          </Field>
+          {note !== order.note && (
+            <Button
+              className="mt-3"
+              onClick={async () => {
+                await updateOrder(order.id, { note });
+                notify("Note saved");
+              }}
+            >
+              Save note
+            </Button>
+          )}
+        </Section>
+      </div>
+
+      {toReview && !editing && (
+        <div className="sticky bottom-0 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-6">
+          <div className="mx-auto max-w-3xl">
+            {changes.length > 0 && (
+              <div role="alert" className="mb-3 rounded-xl bg-waiting-tint p-3.5">
+                <p className="font-semibold text-waiting">Changed since the customer said yes</p>
+                <ul className="mt-1.5 flex flex-col gap-1.5">
+                  {changes.map((change) => (
+                    <li key={change.label} className="flex flex-wrap justify-between gap-x-4">
+                      <span>{change.label}</span>
+                      <span className="tabular-nums">
+                        <span className="sr-only">was </span>
+                        <s className="text-muted">{change.before}</s>
+                        <span className="sr-only">, now</span> <strong className="font-semibold">{change.after}</strong>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <Button
+                  className="mt-3 w-full sm:w-auto"
+                  onClick={async () => {
+                    await acceptOrderChanges(order.id);
+                    notify("Order updated to the new values");
+                  }}
+                >
+                  Accept new values
+                </Button>
+              </div>
+            )}
+            <div className="flex gap-3">
+              <Button variant="danger" onClick={() => setRejecting(true)}>
+                Reject
+              </Button>
+              <Button variant="primary" className="flex-1" disabled={changes.length > 0} onClick={() => review("confirmed")}>
+                Confirm order
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Dialog open={rejecting} onClose={() => setRejecting(false)} title={`Reject order #${order.orderNo}?`}>
+        <Field label="Reason" hint="Your team sees this. The customer does not.">
+          {(props) => <Input {...props} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={120} />}
+        </Field>
+        <div className="mt-5 flex justify-end gap-3">
+          <Button onClick={() => setRejecting(false)}>Keep order</Button>
+          <Button variant="danger" disabled={!reason.trim()} onClick={() => review("rejected")}>
+            Reject order
+          </Button>
+        </div>
+      </Dialog>
+    </>
+  );
+}
+
+function ConfirmationMessage({ order, data, canReply }: { order: Order; data: Workspace; canReply: boolean }) {
+  const [text, setText] = useState(() => confirmationMessage(order));
+  const convo = data.conversations.find((c) => c.id === order.conversationId);
+  const sent = convo?.messages.some((m) => m.kind === "order_confirmed");
+
+  if (sent) return <p className="text-good">Confirmation message sent to the customer.</p>;
+  if (!canReply) {
+    return <p className="text-muted">Reply time has ended for this chat. Call the customer to tell them the order is confirmed.</p>;
+  }
+  return (
+    <Section title="Tell the customer">
+      <Field label="Confirmation message" hint="Nothing is sent until you press Send.">
+        {(props) => <Textarea {...props} rows={3} value={text} onChange={(e) => setText(e.target.value)} />}
+      </Field>
+      <Button
+        variant="primary"
+        className="mt-3"
+        disabled={!text.trim() || text.length >= 2000}
+        onClick={() => sendMessage(order.conversationId, text.trim(), "order_confirmed")}
+      >
+        Send message
+      </Button>
+    </Section>
+  );
+}
+
+function EditOrder({ order, data, onDone }: { order: Order; data: Workspace; onDone: () => void }) {
+  const { variants, products, shop } = data;
+  const [name, setName] = useState(order.customerName);
+  const [phone, setPhone] = useState(order.phone);
+  const [address, setAddress] = useState(order.address);
+  const [insideDhaka, setInsideDhaka] = useState(order.insideDhaka);
+  const [items, setItems] = useState<OrderItem[]>(order.items);
+  const [tried, setTried] = useState(false);
+
+  const used = new Set(items.map((i) => i.variantId));
+  const free = variants.filter((v) => v.active && v.stock !== "out_of_stock" && !used.has(v.id));
+  const toItem = (variantId: string, quantity: number): OrderItem => {
+    const variant = variants.find((v) => v.id === variantId)!;
+    return { variantId, quantity, unitPrice: variant.price, stockAtSummary: variant.stock };
+  };
+  const change = (index: number, item: OrderItem) => setItems(items.map((old, i) => (i === index ? item : old)));
+
+  const cleanPhone = normalizePhone(phone);
+  const badQuantity = items.some((i) => !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 20);
+  const valid = name.trim() && address.trim() && cleanPhone && !badQuantity;
+  const delivery = insideDhaka === order.insideDhaka ? order.delivery : deliveryFor(shop, insideDhaka);
+
+  async function save() {
+    setTried(true);
+    if (!valid || !cleanPhone) return;
+    await updateOrder(order.id, {
+      customerName: name.trim(),
+      phone: cleanPhone,
+      address: address.trim(),
+      insideDhaka,
+      items,
+      delivery,
+    });
+    notify("Order saved");
+    onDone();
+  }
+
+  return (
+    <Section title="Edit order">
+      <div className="flex flex-col gap-4">
+        <ul className="flex flex-col gap-3">
+          {items.map((item, index) => {
+            const current = variants.find((v) => v.id === item.variantId);
+            return (
+              <li key={item.variantId} className="grid grid-cols-[1fr_5.5rem_auto] items-end gap-2">
+                <Field label={`Item ${index + 1}`} className="min-w-0">
+                  {(props) => (
+                    <Select {...props} value={item.variantId} onChange={(e) => change(index, toItem(e.target.value, item.quantity))}>
+                      {[...(current ? [current] : []), ...free].map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {variantName(v, products)} ({money(v.price)})
+                        </option>
+                      ))}
+                    </Select>
+                  )}
+                </Field>
+                <Field label="Quantity">
+                  {(props) => (
+                    <Input
+                      {...props}
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={item.quantity || ""}
+                      onChange={(e) => change(index, { ...item, quantity: Number(e.target.value) })}
+                    />
+                  )}
+                </Field>
+                <button
+                  type="button"
+                  aria-label={`Remove item ${index + 1}`}
+                  disabled={items.length === 1}
+                  onClick={() => setItems(items.filter((_, i) => i !== index))}
+                  className="grid size-11 place-items-center rounded-[10px] text-muted hover:bg-raised hover:text-bad disabled:opacity-40"
+                >
+                  <Trash2 className="size-5" aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {badQuantity && <p className="text-sm text-bad">Quantity must be between 1 and 20.</p>}
+        <Button className="self-start" disabled={!free.length} onClick={() => setItems([...items, toItem(free[0].id, 1)])}>
+          <Plus className="size-4" aria-hidden />
+          Add item
+        </Button>
+
+        <Field label="Name" error={tried && !name.trim() ? "Enter the customer's name." : null}>
+          {(props) => <Input {...props} value={name} onChange={(e) => setName(e.target.value)} />}
+        </Field>
+        <Field label="Phone" error={tried && !cleanPhone ? "Enter an 11-digit mobile number that starts with 01." : null}>
+          {(props) => <Input {...props} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />}
+        </Field>
+        <Field label="Full address" error={tried && !address.trim() ? "Enter the delivery address." : null}>
+          {(props) => <Textarea {...props} rows={2} value={address} onChange={(e) => setAddress(e.target.value)} />}
+        </Field>
+        <Field label="Delivery area">
+          {(props) => (
+            <Select {...props} value={insideDhaka ? "in" : "out"} onChange={(e) => setInsideDhaka(e.target.value === "in")}>
+              <option value="in">Inside Dhaka ({money(shop.deliveryInsideDhaka)})</option>
+              <option value="out">Outside Dhaka ({money(shop.deliveryOutsideDhaka)})</option>
+            </Select>
+          )}
+        </Field>
+
+        <p className="flex justify-between border-t border-line pt-3 text-lg font-semibold tabular-nums">
+          <span>New total</span>
+          <span>{money(orderTotal({ items, delivery }))}</span>
+        </p>
+        <div className="flex justify-end gap-3">
+          <Button onClick={onDone}>Cancel</Button>
+          <Button variant="primary" onClick={save}>
+            Save order
+          </Button>
+        </div>
+      </div>
+    </Section>
+  );
+}

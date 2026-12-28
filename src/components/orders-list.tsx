@@ -1,0 +1,161 @@
+"use client";
+
+import { ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
+import { money, orderChanges, orderTotal, variantName } from "@/lib/orders";
+import { formatWhen, lastNight } from "@/lib/time";
+import type { Order, Workspace } from "@/lib/types";
+import { Badge, DataGate, EmptyState, ListSkeleton, Skeleton, SplitView, Tabs, cn } from "./ui";
+
+const TABS = {
+  review: { label: "To review", status: "pending_review", empty: "No orders to review. New night orders appear here." },
+  confirmed: { label: "Confirmed", status: "confirmed", empty: "No confirmed orders yet. Orders you confirm appear here." },
+  rejected: { label: "Rejected", status: "rejected", empty: "No rejected orders. Orders you reject appear here with the reason." },
+} as const;
+type Tab = keyof typeof TABS;
+
+export function useOrderTab(): Tab {
+  const tab = useSearchParams().get("tab");
+  return tab && tab in TABS ? (tab as Tab) : "review";
+}
+
+export function ordersInTab(orders: Order[], tab: Tab): Order[] {
+  const oldestFirst = tab === "review" ? 1 : -1;
+  return orders
+    .filter((o) => o.status === TABS[tab].status)
+    .sort((a, b) => oldestFirst * a.createdAt.localeCompare(b.createdAt));
+}
+
+function LastNight({ data, now }: { data: Workspace; now: number }) {
+  const { start, end } = lastNight(now, data.shop.openTime, data.shop.closeTime);
+  const inside = (at: string) => {
+    const ms = new Date(at).getTime();
+    return ms >= start && ms < end;
+  };
+  const chats = data.conversations.filter((c) => c.messages.some((m) => m.author === "customer" && inside(m.sentAt)));
+  const stats = [
+    { value: chats.length, label: "chats", href: "/inbox?tab=all" },
+    { value: data.orders.filter((o) => inside(o.createdAt)).length, label: "orders", href: "/orders" },
+    { value: chats.filter((c) => c.state === "needs_human").length, label: "need you", href: "/inbox" },
+  ];
+  return (
+    <section aria-labelledby="last-night" className="px-4 pt-4 pb-2">
+      <h2 id="last-night" className="font-semibold">
+        Last night
+      </h2>
+      <div className="-mx-2 mt-1 flex">
+        {stats.map((stat) => (
+          <Link key={stat.label} href={stat.href} className="flex min-h-11 items-baseline gap-1.5 rounded-[10px] px-2 py-2 hover:bg-raised">
+            <span className="text-xl font-semibold tabular-nums">{stat.value}</span>
+            <span className="text-muted underline decoration-control underline-offset-4">{stat.label}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function OrderRow({ order, data, now, href, state }: { order: Order; data: Workspace; now: number; href: string; state: "open" | "preview" | null }) {
+  const names = order.items.map((item) => {
+    const variant = data.variants.find((v) => v.id === item.variantId);
+    return `${variant ? variantName(variant, data.products) : "Unknown product"} × ${item.quantity}`;
+  });
+  const changed = order.status === "pending_review" && orderChanges(order, data.variants, data.products, data.shop).length > 0;
+  return (
+    <li>
+      <Link
+        href={href}
+        aria-current={state === "open" ? "page" : undefined}
+        className={cn(
+          "flex items-center gap-2 px-4 py-3.5 transition-colors hover:bg-raised",
+          state === "open" && "bg-raised",
+          state === "preview" && "lg:bg-raised",
+        )}
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="truncate font-semibold">
+              <span className="font-normal text-muted tabular-nums">#{order.orderNo}</span> {order.customerName}
+            </p>
+            <p className="font-semibold tabular-nums">{money(orderTotal(order))}</p>
+          </div>
+          {names.map((name) => (
+            <p key={name} className="truncate text-[0.9375rem] text-muted">
+              {name}
+            </p>
+          ))}
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+            <span>{formatWhen(order.createdAt, now)}</span>
+            {order.items.some((i) => i.stockAtSummary === "preorder") && <Badge tone="waiting">Pre-order</Badge>}
+            {changed && <Badge tone="bad">Price or stock changed</Badge>}
+            {order.offeredPrice && <span className="text-ink">Offered {money(order.offeredPrice)}</span>}
+          </div>
+        </div>
+        <ChevronRight className="size-5 shrink-0 text-muted lg:hidden" aria-hidden />
+      </Link>
+    </li>
+  );
+}
+
+export function OrdersLayout({ children }: { children: ReactNode }) {
+  const { id } = useParams<{ id?: string }>();
+  const tab = useOrderTab();
+  const list = (
+    <>
+      <h1 className="sr-only">Orders</h1>
+      <DataGate
+        what="your orders"
+        skeleton={
+          <>
+            <div className="p-4">
+              <Skeleton className="h-16" />
+            </div>
+            <ListSkeleton />
+          </>
+        }
+      >
+        {(data, now) => {
+          const orders = ordersInTab(data.orders, tab);
+          return (
+            <>
+              <LastNight data={data} now={now} />
+              <Tabs
+                label="Orders"
+                active={tab}
+                items={Object.entries(TABS).map(([key, value]) => ({
+                  id: key,
+                  label: value.label,
+                  href: `/orders?tab=${key}`,
+                  count: key === "review" ? ordersInTab(data.orders, "review").length : undefined,
+                }))}
+              />
+              {orders.length ? (
+                <ul className="divide-y divide-line">
+                  {orders.map((order, index) => (
+                    <OrderRow
+                      key={order.id}
+                      order={order}
+                      data={data}
+                      now={now}
+                      href={`/orders/${order.id}?tab=${tab}`}
+                      state={order.id === id ? "open" : !id && index === 0 ? "preview" : null}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState>{TABS[tab].empty}</EmptyState>
+              )}
+            </>
+          );
+        }}
+      </DataGate>
+    </>
+  );
+  return (
+    <SplitView detailOpen={Boolean(id)} list={list}>
+      {children}
+    </SplitView>
+  );
+}
