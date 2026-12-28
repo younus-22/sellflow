@@ -17,15 +17,16 @@ export function cn(...parts: (string | false | null | undefined)[]) {
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 
 const BUTTON: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-hover",
-  secondary: "border border-edge bg-surface text-ink hover:bg-raised",
-  danger: "border border-bad/35 bg-surface text-bad hover:bg-bad-tint",
+  primary: "relative overflow-hidden bg-primary text-on-primary hover:bg-primary-hover not-disabled:hover:shadow-lift before:absolute before:inset-y-0 before:-left-1/2 before:w-1/4 before:-skew-x-12 before:bg-white/35 not-disabled:hover:before:left-[125%] not-disabled:hover:before:transition-[left] before:duration-700 before:ease-out",
+  secondary: "border border-edge bg-surface text-ink hover:bg-raised not-disabled:hover:shadow-lift",
+  danger: "border border-bad/35 bg-surface text-bad hover:bg-bad-tint not-disabled:hover:shadow-lift",
   ghost: "text-accent hover:bg-primary-tint",
 };
 
 export function buttonClass(variant: Variant = "secondary", className?: string) {
   return cn(
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold whitespace-nowrap transition-colors",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold whitespace-nowrap transition duration-200 ease-out",
+    "not-disabled:hover:-translate-y-0.5 not-disabled:active:translate-y-0 not-disabled:active:scale-[0.98] [&_svg]:transition [&_svg]:duration-200 hover:[&_svg]:scale-115",
     "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-raised disabled:text-muted",
     BUTTON[variant],
     className,
@@ -118,7 +119,7 @@ export function Switch({ label, checked, onChange }: { label: string; checked: b
       className="inline-flex min-h-11 items-center gap-3 font-medium"
     >
       <span className={cn("flex h-7 w-12 items-center rounded-full border p-0.5 transition-colors", checked ? "border-primary-strong bg-primary" : "border-control bg-control")}>
-        <span className={cn("size-5 rounded-full bg-surface shadow-card transition-transform", checked && "translate-x-5")} />
+        <span className={cn("size-5 rounded-full bg-white shadow-card transition-transform", checked && "translate-x-5")} />
       </span>
       {label}
     </button>
@@ -163,18 +164,18 @@ export function StockBadge({ stock }: { stock: StockState }) {
 }
 
 const AVATAR = [
-  "bg-[#ffe3c7] text-[#8a3a00]",
-  "bg-[#dcebff] text-[#1d4b8f]",
-  "bg-[#dcf5e6] text-[#11603a]",
-  "bg-[#ece4ff] text-[#55349a]",
-  "bg-[#ffe0e6] text-[#98234a]",
+  "bg-[light-dark(#ffe3c7,#4a2b12)] text-[light-dark(#8a3a00,#ffc48f)]",
+  "bg-[light-dark(#dcebff,#1c3354)] text-[light-dark(#1d4b8f,#a9cdff)]",
+  "bg-[light-dark(#dcf5e6,#173a27)] text-[light-dark(#11603a,#93e0b3)]",
+  "bg-[light-dark(#ece4ff,#35275a)] text-[light-dark(#55349a,#cbb8ff)]",
+  "bg-[light-dark(#ffe0e6,#4c1f2e)] text-[light-dark(#98234a,#ffb3c5)]",
 ];
 /** Initials in a colour that stays the same for each customer. */
 export function Avatar({ name }: { name: string }) {
   const letters = name.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]);
   const sum = Array.from(name).reduce((total, letter) => total + letter.codePointAt(0)!, 0);
   return (
-    <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold uppercase", AVATAR[sum % AVATAR.length])}>
+    <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold uppercase transition duration-200 ease-out group-hover/row:scale-110", AVATAR[sum % AVATAR.length])}>
       {letters.join("")}
     </span>
   );
@@ -194,7 +195,7 @@ export function Tabs({ label, items, active }: { label: string; active: string; 
           aria-current={item.id === active ? "page" : undefined}
           className={cn(
             "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[0.9375rem] font-medium whitespace-nowrap transition-colors",
-            item.id === active ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink",
+            item.id === active ? "bg-pill text-ink shadow-card" : "text-muted hover:bg-ink/5 hover:text-ink",
           )}
         >
           {item.label}
@@ -222,7 +223,7 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
       ref={ref}
       onClose={onClose}
       aria-labelledby={id}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-surface p-5 text-ink shadow-float transition duration-200 ease-out backdrop:bg-ink/40 starting:open:translate-y-3 starting:open:opacity-0"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-surface p-5 text-ink shadow-float transition duration-200 ease-out backdrop:bg-black/50 starting:open:translate-y-3 starting:open:opacity-0"
     >
       <div className="mb-3 flex items-start justify-between gap-3">
         <h2 id={id} className="pt-2 text-lg font-semibold">
@@ -299,7 +300,7 @@ export function DataGate({ what, skeleton, children }: { what: string; skeleton:
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-2xl bg-surface p-4 shadow-card lg:p-6">
+    <section className="rounded-2xl bg-surface p-4 shadow-card transition-shadow duration-300 hover:shadow-lift lg:p-6">
       <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{title}</h2>
         {action}

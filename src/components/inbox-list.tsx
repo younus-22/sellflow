@@ -71,7 +71,7 @@ export function InboxLayout({ children }: { children: ReactNode }) {
                         href={`/inbox/${convo.id}?tab=${tab}`}
                         aria-current={convo.id === id ? "page" : undefined}
                         className={cn(
-                          "flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-raised",
+                          "group/row flex items-start gap-3 rounded-xl p-3 transition duration-200 ease-out hover:translate-x-1 hover:bg-raised",
                           convo.id === id && "bg-raised",
                           !id && index === 0 && "lg:bg-raised",
                         )}

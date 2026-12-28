@@ -48,8 +48,8 @@ function LastNight({ data, now }: { data: Workspace; now: number }) {
       </h2>
       <div className="grid grid-cols-3">
         {stats.map((stat) => (
-          <Link key={stat.label} href={stat.href} className="flex flex-col rounded-xl px-3 py-2 transition-colors hover:bg-surface">
-            <span className="text-2xl font-semibold tabular-nums">{stat.value}</span>
+          <Link key={stat.label} href={stat.href} className="group/stat flex flex-col rounded-xl px-3 py-2 transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-surface hover:shadow-card">
+            <span className="text-2xl font-semibold tabular-nums transition-colors group-hover/stat:text-primary-strong">{stat.value}</span>
             <span className="text-[0.9375rem] text-muted">{stat.label}</span>
           </Link>
         ))}
@@ -70,7 +70,7 @@ function OrderRow({ order, data, now, href, state }: { order: Order; data: Works
         href={href}
         aria-current={state === "open" ? "page" : undefined}
         className={cn(
-          "flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-raised",
+          "group/row flex items-start gap-3 rounded-xl p-3 transition duration-200 ease-out hover:translate-x-1 hover:bg-raised",
           state === "open" && "bg-raised",
           state === "preview" && "lg:bg-raised",
         )}

@@ -9,6 +9,7 @@ import { load, refresh, useData } from "@/lib/data";
 import { formatHour } from "@/lib/time";
 import type { Shop } from "@/lib/types";
 import { Logo, LogoMark } from "./logo";
+import { ThemeMenu, ThemeSwitch } from "./theme-switch";
 import { cn } from "./ui";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -90,17 +91,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           href={href}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "relative flex transition-colors",
+            "group/nav relative flex transition duration-200 ease-out",
             phone
               ? "min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium"
               : "min-h-11 items-center gap-3 rounded-xl px-3 font-medium",
             active
               ? cn("text-ink", !phone && "bg-surface shadow-card")
-              : cn("text-muted hover:text-ink", !phone && "hover:bg-ink/5"),
+              : cn("text-muted hover:text-ink", !phone && "hover:translate-x-1 hover:bg-ink/5"),
           )}
         >
           <span className={cn(phone && "grid h-8 w-14 place-items-center rounded-full transition-colors", phone && active && "bg-primary-tint")}>
-            <Icon className={cn("size-5", active && "text-primary-strong")} aria-hidden />
+            <Icon className={cn("size-5 transition duration-200 ease-out group-hover/nav:scale-115 group-hover/nav:-rotate-6", active && "text-primary-strong")} aria-hidden />
           </span>
           {label}
           {count > 0 && (
@@ -132,10 +133,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav aria-label="Main" className="flex flex-col gap-1">
           {nav(false)}
         </nav>
-        <div className="mt-auto flex items-center justify-between gap-2 pl-3">
+        <ThemeSwitch className="mt-auto mb-2" />
+        <div className="flex items-center justify-between gap-2 pl-3">
           <p className="text-sm text-muted">Previewing as {roleName}</p>
-          <Link href="/login" aria-label="Sign out" title="Sign out" className="grid size-11 place-items-center rounded-xl text-muted hover:bg-ink/5 hover:text-ink">
-            <LogOut className="size-5" aria-hidden />
+          <Link href="/login" aria-label="Sign out" title="Sign out" className="grid size-11 place-items-center rounded-xl group/out text-muted transition-colors hover:bg-ink/5 hover:text-ink">
+            <LogOut className="size-5 transition duration-200 group-hover/out:translate-x-0.5" aria-hidden />
           </Link>
         </div>
       </aside>
@@ -154,6 +156,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </p>
           </div>
+          <ThemeMenu className="-mr-3 lg:hidden" />
           <Link href="/login" aria-label="Sign out" className="-mr-3 grid size-11 shrink-0 place-items-center text-muted lg:hidden">
             <LogOut className="size-5" aria-hidden />
           </Link>

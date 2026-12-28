@@ -83,7 +83,7 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
               aria-pressed={filter === value}
               onClick={() => setFilter(value)}
               className={cn(
-                "min-h-11 shrink-0 rounded-full px-4 font-medium transition-colors",
+                "min-h-11 shrink-0 rounded-full px-4 font-medium transition duration-200 ease-out hover:-translate-y-0.5",
                 filter === value ? "bg-ink text-surface" : "bg-surface text-muted shadow-card hover:text-ink",
               )}
             >
@@ -111,7 +111,7 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
       )}
 
       {groups.map(({ product, variants }) => (
-        <section key={product.id} className="overflow-hidden rounded-2xl bg-surface shadow-card">
+        <section key={product.id} className="overflow-hidden rounded-2xl bg-surface shadow-card transition-shadow duration-300 hover:shadow-lift">
           <div className="px-4 pt-4 pb-2 lg:px-6 lg:pt-5">
             <h2 className="font-semibold">
               {product.name} <span className="ml-1 text-sm font-normal text-muted">{product.code}</span>
@@ -125,7 +125,7 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
                   <EditVariant variant={variant} onDone={() => setEditing(null)} />
                 </li>
               ) : (
-                <li key={variant.id} className="flex items-center gap-3 py-2 pr-2 pl-4 lg:pr-4 lg:pl-6">
+                <li key={variant.id} className="group/item flex items-center gap-3 py-2 pr-2 pl-4 transition-colors hover:bg-raised lg:pr-4 lg:pl-6">
                   <div className="min-w-0 flex-1">
                     <p>
                       {[variant.color, variant.size].filter(Boolean).join(", ") || variant.sku}
@@ -143,9 +143,9 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
                     type="button"
                     aria-label={`Edit ${product.name}, ${variant.color}, ${variant.size}`}
                     onClick={() => setEditing(variant.id)}
-                    className="grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-raised hover:text-ink"
+                    className="grid size-11 shrink-0 place-items-center rounded-xl text-muted transition-colors hover:bg-line hover:text-ink"
                   >
-                    <Pencil className="size-4" aria-hidden />
+                    <Pencil className="size-4 transition duration-200 group-hover/item:-rotate-12 group-hover/item:text-primary-strong" aria-hidden />
                   </button>
                 </li>
               ),

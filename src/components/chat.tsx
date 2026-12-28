@@ -187,13 +187,13 @@ function Chat({ convo, data, now }: { convo: Conversation; data: Workspace; now:
 
 function OrderCard({ order }: { order: Order }) {
   return (
-    <Link href={`/orders/${order.id}`} className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 transition-colors hover:bg-raised">
+    <Link href={`/orders/${order.id}`} className="group/card flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-raised">
       <span className="flex-1">
         <span className="font-semibold">Order #{order.orderNo}</span>
         <span className="ml-2 text-muted tabular-nums">{money(orderTotal(order))}</span>
       </span>
       <OrderBadge status={order.status} />
-      <ChevronRight className="size-5 text-muted" aria-hidden />
+      <ChevronRight className="size-5 text-muted transition duration-200 group-hover/card:translate-x-1" aria-hidden />
     </Link>
   );
 }

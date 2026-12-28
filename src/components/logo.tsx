@@ -7,14 +7,14 @@ export function LogoMark({ className }: { className?: string }) {
   // Unique per copy: a gradient inside a hidden copy would not paint in the others.
   const id = useId();
   return (
-    <svg viewBox="0 0 252 130" className={className} role="img" aria-label="SellFlow">
+    <svg viewBox="0 0 252 130" className={`group/logo overflow-visible ${className ?? ""}`} role="img" aria-label="SellFlow">
       <defs>
         <linearGradient id={`${id}-letter`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3d434d" />
-          <stop offset="1" stopColor="#14171c" />
+          <stop offset="0" className="[stop-color:light-dark(#3d434d,#ffffff)]" />
+          <stop offset="1" className="[stop-color:light-dark(#14171c,#c3c9d2)]" />
         </linearGradient>
         <linearGradient id={`${id}-arrow`} gradientUnits="userSpaceOnUse" x1="140" y1="122" x2="246" y2="26">
-          <stop offset="0" stopColor="#3d434d" />
+          <stop offset="0" className="[stop-color:light-dark(#3d434d,#ffffff)]" />
           <stop offset=".45" stopColor="#ff7a00" />
           <stop offset="1" stopColor="#ffa726" />
         </linearGradient>
@@ -28,7 +28,7 @@ export function LogoMark({ className }: { className?: string }) {
         fill={`url(#${id}-letter)`}
       />
       <path d="M36 88h46l-33 39H2Z" fill={`url(#${id}-base)`} />
-      <path d="m136 125 78-68-12-13 48-22-15 50-10-10-68 63Z" fill={`url(#${id}-arrow)`} />
+      <path d="m136 125 78-68-12-13 48-22-15 50-10-10-68 63Z" fill={`url(#${id}-arrow)`} className="transition duration-300 ease-out group-hover/logo:translate-x-2 group-hover/logo:-translate-y-2" />
     </svg>
   );
 }

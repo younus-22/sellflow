@@ -79,7 +79,7 @@ function ReplyModeSection({ shop }: { shop: Shop }) {
         {options.map(([value, label, help]) => (
           <label
             key={value}
-            className={cn("flex items-start gap-3 rounded-xl border p-3.5", mode === value ? "border-primary bg-primary-tint" : "border-line hover:bg-raised")}
+            className={cn("flex items-start gap-3 rounded-xl border p-3.5 transition-colors duration-200", mode === value ? "border-primary bg-primary-tint" : "border-line hover:border-edge hover:bg-raised")}
           >
             <input type="radio" name="mode" checked={mode === value} onChange={() => setMode(value)} className="mt-1 size-4 shrink-0 accent-primary" />
             <span>
