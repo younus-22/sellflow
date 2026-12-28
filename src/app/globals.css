@@ -2,27 +2,34 @@
 
 /* SellFlow colours. Change them here and every screen follows. */
 @theme {
-  --color-page: #101010;
-  --color-surface: #1a1a1a;
-  --color-raised: #262626;
-  --color-line: #343434;
-  --color-control: #737373;
-  --color-ink: #f8fafc;
-  --color-muted: #b3b7bd;
+  --color-page: #f3f4f7;
+  --color-surface: #ffffff;
+  --color-raised: #eff1f4;
+  --color-line: #e5e8ec;
+  --color-edge: #d3d8df;
+  --color-control: #8e95a2;
+  --color-ink: #14171c;
+  --color-muted: #59616e;
 
+  /* Orange is too light for small text on white, so text uses accent. */
   --color-primary: #ff7a00;
-  --color-accent: #ffa726;
+  --color-primary-hover: #ff9233;
+  --color-primary-strong: #d95f00;
+  --color-primary-tint: #fff1e3;
+  --color-accent: #ad4400;
   --color-on-primary: #1a1a1a;
-  --color-primary-tint: #33210f;
 
-  --color-waiting: #fdeb9a;
-  --color-waiting-tint: #37331b;
-  --color-good: #8ce8ad;
-  --color-good-tint: #15311f;
-  --color-bad: #ffb0ab;
-  --color-bad-tint: #421c1a;
-  --color-closed: #d4d4d8;
-  --color-closed-tint: #303033;
+  --color-waiting: #7d4e00;
+  --color-waiting-tint: #fff2cc;
+  --color-good: #11663a;
+  --color-good-tint: #e0f5e9;
+  --color-bad: #b3261e;
+  --color-bad-tint: #fdeae8;
+  --color-closed: #4b5260;
+  --color-closed-tint: #e8ebef;
+
+  --shadow-card: 0 1px 2px rgb(20 23 28 / 0.06), 0 6px 16px -8px rgb(20 23 28 / 0.1);
+  --shadow-float: 0 2px 6px rgb(20 23 28 / 0.08), 0 16px 40px -12px rgb(20 23 28 / 0.28);
 }
 
 @theme inline {
@@ -31,22 +38,26 @@
 
 @layer base {
   html {
-    color-scheme: dark;
-    scrollbar-color: #4a4a4a transparent;
+    color-scheme: light;
+  }
+  * {
+    scrollbar-color: #c3c9d2 transparent;
+    scrollbar-width: thin;
   }
   body {
     background: var(--color-page);
     color: var(--color-ink);
     font-size: 1rem;
     line-height: 1.5;
-    caret-color: var(--color-primary);
+    letter-spacing: -0.01em;
+    caret-color: var(--color-primary-strong);
   }
   ::selection {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
+    background: #ffd3a6;
+    color: var(--color-ink);
   }
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-primary-strong);
     outline-offset: 2px;
   }
   button:not(:disabled),

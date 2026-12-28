@@ -1,44 +1,65 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { OrderBadge } from "@/components/ui";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Log in" };
 
 function Waves() {
   return (
-    <svg viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-x-0 bottom-0 h-36 w-full lg:h-[42%]">
+    <svg viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-20 w-full lg:h-[46%]">
       <defs>
         <linearGradient id="wave-back" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7a2f00" />
-          <stop offset="1" stopColor="#ff7a00" />
+          <stop offset="0" stopColor="#ffd9b0" />
+          <stop offset="1" stopColor="#ff9a3d" />
         </linearGradient>
         <linearGradient id="wave-front" x1="0" y1="1" x2="1" y2="0">
           <stop offset="0" stopColor="#ff7a00" />
           <stop offset="1" stopColor="#ffa726" />
         </linearGradient>
       </defs>
-      <path d="M0 330C130 210 250 390 420 280S650 60 800 90V400H0Z" fill="url(#wave-back)" opacity=".65" />
-      <path d="M0 385C180 300 320 420 500 330S720 170 800 190V400H0Z" fill="url(#wave-front)" />
+      <path d="M0 250C130 130 250 330 420 220S650 20 800 50V400H0Z" fill="url(#wave-back)" />
+      <path d="M0 330C180 230 320 370 500 270S720 110 800 130V400H0Z" fill="url(#wave-front)" />
     </svg>
+  );
+}
+
+/** What the product does, using the first sample chat. */
+function ChatToOrder() {
+  return (
+    <div aria-hidden="true" className="hidden w-full max-w-md flex-col gap-3 lg:flex">
+      <p className="max-w-[80%] self-start rounded-2xl rounded-bl-md bg-surface px-4 py-3 shadow-card">Meher block heel black 38 ache? Dam koto?</p>
+      <p className="max-w-[80%] self-end rounded-2xl rounded-br-md bg-ink px-4 py-3 text-surface">Ji, stock e ache. Dam 1450 taka.</p>
+      <div className="mt-2 flex items-center justify-between gap-4 rounded-2xl bg-surface p-4 shadow-float">
+        <div>
+          <p className="font-semibold">Order #104</p>
+          <p className="text-[0.9375rem] text-muted">Meher Block Heel, Black, 38</p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <p className="font-semibold tabular-nums">৳1,530</p>
+          <OrderBadge status="pending_review" />
+        </div>
+      </div>
+    </div>
   );
 }
 
 export default function LoginPage() {
   return (
-    <main className="relative grid min-h-dvh overflow-hidden lg:grid-cols-[1.15fr_1fr]">
-      <div className="relative flex flex-col justify-end px-6 pt-10 pb-6 lg:justify-center lg:px-16 lg:pb-40">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_10%_0%,#5a2600_0%,transparent_100%)]" />
+    <main className="grid min-h-dvh content-start gap-3 bg-surface p-3 lg:grid-cols-[1.1fr_1fr] lg:content-stretch">
+      <div className="relative isolate flex flex-col gap-6 overflow-hidden rounded-3xl bg-primary-tint p-6 pb-20 lg:justify-between lg:gap-10 lg:p-12">
+        <Waves />
         <Logo large />
-        <p className="mt-4 text-xl font-medium lg:mt-6 lg:text-2xl">
-          Turn conversations into <span className="text-primary">sales.</span>
+        <p className="max-w-[14ch] text-3xl leading-tight font-semibold tracking-tight text-balance lg:text-5xl">
+          Turn conversations into <span className="text-primary-strong">sales.</span>
         </p>
+        <ChatToOrder />
       </div>
-      <Waves />
-      <div className="relative flex flex-col px-4 pb-40 lg:justify-center lg:border-l lg:border-line lg:bg-page lg:px-12 lg:pb-0">
+      <div className="flex flex-col px-3 py-6 lg:justify-center lg:px-12">
         <div className="mx-auto w-full max-w-md">
           <LoginForm />
-          <p className="mt-5 flex gap-5 px-1 text-sm lg:px-0">
+          <p className="mt-5 flex gap-5 text-sm">
             <Link href="/privacy" className="inline-flex min-h-11 items-center text-muted underline underline-offset-4 hover:text-ink">
               Privacy
             </Link>

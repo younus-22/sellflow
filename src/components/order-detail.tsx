@@ -84,7 +84,7 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
 
   return (
     <>
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4 lg:p-6">
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4 lg:px-6 lg:pt-2 lg:pb-6">
         <div className="flex items-center gap-2">
           <Link href={`/orders?tab=${tab}`} aria-label="Back to orders" className="-ml-3 grid size-11 shrink-0 place-items-center lg:hidden">
             <ArrowLeft className="size-5" aria-hidden />
@@ -167,7 +167,7 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
               </div>
               <p className="mt-3">{order.address}</p>
               <p className="text-muted">{order.insideDhaka ? "Inside Dhaka" : "Outside Dhaka"}</p>
-              <Link href={`/inbox/${order.conversationId}?tab=all`} className="mt-1 -mb-2 inline-flex min-h-11 items-center gap-2 font-semibold text-primary hover:text-accent">
+              <Link href={`/inbox/${order.conversationId}?tab=all`} className="mt-1 -mb-2 inline-flex min-h-11 items-center gap-2 font-semibold text-accent underline-offset-4 hover:underline">
                 <MessageSquare className="size-4" aria-hidden />
                 Open the chat
               </Link>
@@ -194,7 +194,7 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
       </div>
 
       {toReview && !editing && (
-        <div className="sticky bottom-0 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-6">
+        <div className="sticky bottom-0 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:mx-auto lg:w-[calc(100%-3rem)] lg:max-w-[45rem] lg:rounded-2xl lg:border-0 lg:p-3 lg:shadow-float">
           <div className="mx-auto max-w-3xl">
             {changes.length > 0 && (
               <div role="alert" className="mb-3 rounded-xl bg-waiting-tint p-3.5">
@@ -348,7 +348,7 @@ function EditOrder({ order, data, onDone }: { order: Order; data: Workspace; onD
                   aria-label={`Remove item ${index + 1}`}
                   disabled={items.length === 1}
                   onClick={() => setItems(items.filter((_, i) => i !== index))}
-                  className="grid size-11 place-items-center rounded-[10px] text-muted hover:bg-raised hover:text-bad disabled:opacity-40"
+                  className="grid size-11 place-items-center rounded-xl text-muted hover:bg-raised hover:text-bad disabled:opacity-40"
                 >
                   <Trash2 className="size-5" aria-hidden />
                 </button>

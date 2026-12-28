@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConical, Inbox, LogOut, Package, Settings, ShoppingBag, TriangleAlert } from "lucide-react";
+import { FlaskConical, Inbox, LogOut, Moon, Package, Settings, ShoppingBag, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { useEffect } from "react";
@@ -54,7 +54,7 @@ function Banners() {
     banners.push({ text: "Stock last checked over 24 hours ago", href: "/products", link: "Update stock" });
   }
   return banners.map((banner) => (
-    <div key={banner.text} className="flex min-h-11 items-center gap-2.5 border-b border-line bg-waiting-tint px-4 py-1 text-sm text-waiting lg:px-6">
+    <div key={banner.text} className="flex min-h-11 items-center gap-2.5 border-b border-line bg-waiting-tint px-4 py-1 text-sm text-waiting lg:mr-3 lg:mb-3 lg:rounded-xl lg:border-0">
       <TriangleAlert className="size-4 shrink-0" aria-hidden />
       <p className="flex-1">{banner.text}</p>
       {banner.href && (
@@ -92,23 +92,23 @@ export function AppShell({ children }: { children: ReactNode }) {
           className={cn(
             "relative flex transition-colors",
             phone
-              ? "min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium"
-              : "min-h-11 items-center gap-3 rounded-[10px] px-3 font-medium",
+              ? "min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium"
+              : "min-h-11 items-center gap-3 rounded-xl px-3 font-medium",
             active
-              ? phone
-                ? "text-primary"
-                : "bg-primary text-on-primary"
-              : cn("text-muted hover:text-ink", !phone && "hover:bg-raised"),
+              ? cn("text-ink", !phone && "bg-surface shadow-card")
+              : cn("text-muted hover:text-ink", !phone && "hover:bg-ink/5"),
           )}
         >
-          <Icon className="size-5" aria-hidden />
+          <span className={cn(phone && "grid h-8 w-14 place-items-center rounded-full transition-colors", phone && active && "bg-primary-tint")}>
+            <Icon className={cn("size-5", active && "text-primary-strong")} aria-hidden />
+          </span>
           {label}
           {count > 0 && (
             <span
               className={cn(
                 "grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-semibold tabular-nums",
-                phone ? "absolute top-1.5 left-1/2 ml-1.5" : "ml-auto",
-                active && !phone ? "bg-on-primary text-accent" : "bg-primary text-on-primary",
+                "bg-primary text-on-primary",
+                phone ? "absolute top-1 left-1/2 ml-1.5" : "ml-auto",
               )}
             >
               {count}
@@ -125,27 +125,34 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-line bg-surface p-3 lg:flex">
+      <aside className="hidden w-60 shrink-0 flex-col p-3 lg:flex">
         <Link href="/orders" className="mb-4 flex min-h-12 items-center px-2">
           <Logo />
         </Link>
         <nav aria-label="Main" className="flex flex-col gap-1">
           {nav(false)}
         </nav>
-        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-3 pl-3">
+        <div className="mt-auto flex items-center justify-between gap-2 pl-3">
           <p className="text-sm text-muted">Previewing as {roleName}</p>
-          <Link href="/login" aria-label="Sign out" title="Sign out" className="grid size-11 place-items-center rounded-[10px] text-muted hover:bg-raised hover:text-ink">
+          <Link href="/login" aria-label="Sign out" title="Sign out" className="grid size-11 place-items-center rounded-xl text-muted hover:bg-ink/5 hover:text-ink">
             <LogOut className="size-5" aria-hidden />
           </Link>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex min-h-14 items-center gap-3 border-b border-line bg-page px-4 lg:static lg:px-6">
+        <header className="sticky top-0 z-20 flex min-h-14 items-center gap-3 border-b border-line bg-surface px-4 lg:static lg:min-h-16 lg:border-0 lg:bg-transparent lg:pr-3 lg:pl-1">
           <LogoMark className="h-6 w-auto shrink-0 lg:hidden" />
           <div className="min-w-0 flex-1 leading-tight lg:flex lg:items-center lg:justify-between">
-            <p className="truncate font-semibold">{data.shop.name}</p>
-            <p className="min-h-[1.25em] truncate text-sm text-muted">{status === "loading" ? "" : modeLabel(data.shop)}</p>
+            <p className="truncate font-semibold lg:text-lg">{data.shop.name}</p>
+            <p className="flex min-h-[1.25em] items-center gap-2 text-sm text-muted lg:rounded-full lg:bg-surface lg:px-4 lg:py-2 lg:font-medium lg:text-ink lg:shadow-card">
+              {status !== "loading" && (
+                <>
+                  <Moon className="hidden size-4 shrink-0 text-primary-strong lg:block" aria-hidden />
+                  <span className="truncate">{modeLabel(data.shop)}</span>
+                </>
+              )}
+            </p>
           </div>
           <Link href="/login" aria-label="Sign out" className="-mr-3 grid size-11 shrink-0 place-items-center text-muted lg:hidden">
             <LogOut className="size-5" aria-hidden />
@@ -165,7 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div role="status" className="pointer-events-none fixed inset-x-4 bottom-24 z-30 flex justify-center lg:bottom-6 lg:left-64 lg:justify-start">
         {toast && (
-          <p key={toast.id} className="rounded-xl bg-ink px-4 py-3 text-center font-medium text-on-primary shadow-lg shadow-black/40">
+          <p key={toast.id} className="rounded-xl bg-ink px-4 py-3 text-center font-medium text-surface shadow-float transition duration-200 ease-out starting:translate-y-3 starting:opacity-0">
             {toast.text}
           </p>
         )}

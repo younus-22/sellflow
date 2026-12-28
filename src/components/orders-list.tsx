@@ -1,13 +1,13 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { Moon } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { money, orderChanges, orderTotal, variantName } from "@/lib/orders";
 import { formatWhen, lastNight } from "@/lib/time";
 import type { Order, Workspace } from "@/lib/types";
-import { Badge, DataGate, EmptyState, ListSkeleton, Skeleton, SplitView, Tabs, cn } from "./ui";
+import { Avatar, Badge, DataGate, EmptyState, ListSkeleton, Skeleton, SplitView, Tabs, cn } from "./ui";
 
 const TABS = {
   review: { label: "To review", status: "pending_review", empty: "No orders to review. New night orders appear here." },
@@ -41,15 +41,16 @@ function LastNight({ data, now }: { data: Workspace; now: number }) {
     { value: chats.filter((c) => c.state === "needs_human").length, label: "need you", href: "/inbox" },
   ];
   return (
-    <section aria-labelledby="last-night" className="px-4 pt-4 pb-2">
-      <h2 id="last-night" className="font-semibold">
+    <section aria-labelledby="last-night" className="mx-4 mt-3 rounded-2xl bg-primary-tint p-1.5">
+      <h2 id="last-night" className="flex items-center gap-2 px-3 pt-2 text-sm font-semibold text-accent">
+        <Moon className="size-4" aria-hidden />
         Last night
       </h2>
-      <div className="-mx-2 mt-1 flex">
+      <div className="grid grid-cols-3">
         {stats.map((stat) => (
-          <Link key={stat.label} href={stat.href} className="flex min-h-11 items-baseline gap-1.5 rounded-[10px] px-2 py-2 hover:bg-raised">
-            <span className="text-xl font-semibold tabular-nums">{stat.value}</span>
-            <span className="text-muted underline decoration-control underline-offset-4">{stat.label}</span>
+          <Link key={stat.label} href={stat.href} className="flex flex-col rounded-xl px-3 py-2 transition-colors hover:bg-surface">
+            <span className="text-2xl font-semibold tabular-nums">{stat.value}</span>
+            <span className="text-[0.9375rem] text-muted">{stat.label}</span>
           </Link>
         ))}
       </div>
@@ -69,16 +70,15 @@ function OrderRow({ order, data, now, href, state }: { order: Order; data: Works
         href={href}
         aria-current={state === "open" ? "page" : undefined}
         className={cn(
-          "flex items-center gap-2 px-4 py-3.5 transition-colors hover:bg-raised",
+          "flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-raised",
           state === "open" && "bg-raised",
           state === "preview" && "lg:bg-raised",
         )}
       >
+        <Avatar name={order.customerName} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="truncate font-semibold">
-              <span className="font-normal text-muted tabular-nums">#{order.orderNo}</span> {order.customerName}
-            </p>
+            <p className="truncate font-semibold">{order.customerName}</p>
             <p className="font-semibold tabular-nums">{money(orderTotal(order))}</p>
           </div>
           {names.map((name) => (
@@ -87,13 +87,14 @@ function OrderRow({ order, data, now, href, state }: { order: Order; data: Works
             </p>
           ))}
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
-            <span>{formatWhen(order.createdAt, now)}</span>
+            <span className="tabular-nums">
+              #{order.orderNo}, {formatWhen(order.createdAt, now)}
+            </span>
             {order.items.some((i) => i.stockAtSummary === "preorder") && <Badge tone="waiting">Pre-order</Badge>}
             {changed && <Badge tone="bad">Price or stock changed</Badge>}
             {order.offeredPrice && <span className="text-ink">Offered {money(order.offeredPrice)}</span>}
           </div>
         </div>
-        <ChevronRight className="size-5 shrink-0 text-muted lg:hidden" aria-hidden />
       </Link>
     </li>
   );
@@ -104,7 +105,7 @@ export function OrdersLayout({ children }: { children: ReactNode }) {
   const tab = useOrderTab();
   const list = (
     <>
-      <h1 className="sr-only">Orders</h1>
+      <h1 className="px-5 pt-5 text-2xl font-semibold tracking-tight">Orders</h1>
       <DataGate
         what="your orders"
         skeleton={
@@ -132,7 +133,7 @@ export function OrdersLayout({ children }: { children: ReactNode }) {
                 }))}
               />
               {orders.length ? (
-                <ul className="divide-y divide-line">
+                <ul className="flex flex-col gap-0.5 px-2 pb-3">
                   {orders.map((order, index) => (
                     <OrderRow
                       key={order.id}

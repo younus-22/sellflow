@@ -8,7 +8,7 @@ export function PublicPage({ title, children }: { title: string; children: React
       <Link href="/login" className="inline-flex min-h-11 items-center">
         <Logo />
       </Link>
-      <main className="mt-8">
+      <main className="mt-6 rounded-2xl bg-surface p-5 shadow-card lg:p-10">
         <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
         <p className="mt-4 rounded-xl bg-waiting-tint p-4 text-waiting">
           Draft text. Replace the parts in [brackets] and have it checked before you publish this page.

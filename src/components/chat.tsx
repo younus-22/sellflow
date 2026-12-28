@@ -9,7 +9,7 @@ import { money, orderTotal } from "@/lib/orders";
 import { REPLY_WINDOW, formatWhenInline } from "@/lib/time";
 import type { Conversation, Message, Order, Workspace } from "@/lib/types";
 import { ConvoBadge, chatsInTab, draftOf, useInboxTab } from "./inbox-list";
-import { Button, DataGate, DetailSkeleton, Dialog, EmptyState, OrderBadge, Textarea, buttonClass, cn } from "./ui";
+import { Avatar, Button, DataGate, DetailSkeleton, Dialog, EmptyState, OrderBadge, Textarea, buttonClass, cn } from "./ui";
 
 const LIMIT = 2000;
 const AUTHOR = { customer: "Customer", ai: "AI", system: "System", moderator: "Moderator" } as const;
@@ -70,19 +70,22 @@ function Chat({ convo, data, now }: { convo: Conversation; data: Workspace; now:
 
   return (
     <>
-      <div className="sticky top-14 z-10 border-b border-line bg-page lg:top-0">
+      <div className="sticky top-14 z-10 border-b border-line bg-surface lg:top-0">
         <div className="flex min-h-16 items-center gap-2 px-4 lg:px-6">
           <Link href={`/inbox?tab=${tab}`} aria-label="Back to inbox" className="-ml-3 grid size-11 shrink-0 place-items-center lg:hidden">
             <ArrowLeft className="size-5" aria-hidden />
           </Link>
+          <span className="mr-1 hidden lg:block">
+            <Avatar name={convo.customerName} />
+          </span>
           <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{convo.customerName}</h2>
           <ConvoBadge convo={convo} />
           {role === "owner" && (
             <details className="relative -mr-3">
-              <summary aria-label="Chat menu" className="grid size-11 list-none place-items-center rounded-[10px] text-muted hover:bg-raised hover:text-ink">
+              <summary aria-label="Chat menu" className="grid size-11 list-none place-items-center rounded-xl text-muted hover:bg-raised hover:text-ink">
                 <EllipsisVertical className="size-5" aria-hidden />
               </summary>
-              <div className="absolute top-full right-0 rounded-xl border border-line bg-surface p-1.5">
+              <div className="absolute top-full right-0 rounded-xl bg-surface p-1.5 shadow-float">
                 <button
                   type="button"
                   className="min-h-11 rounded-lg px-3 text-left whitespace-nowrap text-bad hover:bg-raised"
@@ -184,7 +187,7 @@ function Chat({ convo, data, now }: { convo: Conversation; data: Workspace; now:
 
 function OrderCard({ order }: { order: Order }) {
   return (
-    <Link href={`/orders/${order.id}`} className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 hover:bg-raised">
+    <Link href={`/orders/${order.id}`} className="flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2.5 transition-colors hover:bg-raised">
       <span className="flex-1">
         <span className="font-semibold">Order #{order.orderNo}</span>
         <span className="ml-2 text-muted tabular-nums">{money(orderTotal(order))}</span>
@@ -204,8 +207,8 @@ function Bubble({ message, convoId, now }: { message: Message; convoId: string; 
         className={cn(
           "rounded-2xl px-3.5 py-2.5 leading-relaxed wrap-anywhere whitespace-pre-wrap",
           mine ? "rounded-br-md" : "rounded-bl-md bg-raised",
-          mine && !failed && (message.author === "moderator" ? "bg-ink text-on-primary" : "border border-line bg-surface"),
-          failed && "border border-bad/60 bg-bad-tint",
+          mine && !failed && (message.author === "moderator" ? "bg-ink text-surface" : "bg-primary-tint"),
+          failed && "border border-bad/35 bg-bad-tint",
         )}
       >
         {message.attachments.map((type) => (

@@ -12,14 +12,14 @@ export function LoginForm() {
 
   return (
     <form
-      className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-5 lg:border-0 lg:bg-transparent lg:p-0"
+      className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
         signIn(role);
         router.push("/orders");
       }}
     >
-      <h1 className="text-2xl font-semibold tracking-tight">Log in</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">Log in</h1>
       <Field label="Email">{(props) => <Input {...props} type="email" autoComplete="off" />}</Field>
       <Field label="Password">{(props) => <Input {...props} type="password" autoComplete="off" />}</Field>
 
@@ -30,7 +30,7 @@ export function LoginForm() {
             <label
               key={option}
               className={cn(
-                "flex min-h-11 items-center gap-2.5 rounded-[10px] border px-3 font-medium capitalize",
+                "flex min-h-11 items-center gap-2.5 rounded-xl border px-3 font-medium capitalize",
                 role === option ? "border-primary bg-primary-tint" : "border-control",
               )}
             >

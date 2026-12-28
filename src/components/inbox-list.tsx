@@ -5,7 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { formatWait, formatWhen } from "@/lib/time";
 import type { Conversation } from "@/lib/types";
-import { Badge, DataGate, EmptyState, ListSkeleton, SplitView, Tabs, cn } from "./ui";
+import { Avatar, Badge, DataGate, EmptyState, ListSkeleton, SplitView, Tabs, cn } from "./ui";
 
 const TABS = {
   needs: { label: "Needs you", empty: "Nobody is waiting for you. Chats the AI hands over appear here." },
@@ -47,7 +47,7 @@ export function InboxLayout({ children }: { children: ReactNode }) {
   const tab = useInboxTab();
   const list = (
     <>
-      <h1 className="sr-only">Inbox</h1>
+      <h1 className="px-5 pt-5 text-2xl font-semibold tracking-tight">Inbox</h1>
       <DataGate what="your chats" skeleton={<ListSkeleton />}>
         {(data, now) => {
           const chats = chatsInTab(data.conversations, tab);
@@ -64,31 +64,34 @@ export function InboxLayout({ children }: { children: ReactNode }) {
                 }))}
               />
               {chats.length ? (
-                <ul className="divide-y divide-line">
+                <ul className="flex flex-col gap-0.5 px-2 pb-3">
                   {chats.map((convo, index) => (
                     <li key={convo.id}>
                       <Link
                         href={`/inbox/${convo.id}?tab=${tab}`}
                         aria-current={convo.id === id ? "page" : undefined}
                         className={cn(
-                          "block px-4 py-3.5 transition-colors hover:bg-raised",
+                          "flex items-start gap-3 rounded-xl p-3 transition-colors hover:bg-raised",
                           convo.id === id && "bg-raised",
                           !id && index === 0 && "lg:bg-raised",
                         )}
                       >
-                        <div className="flex items-baseline justify-between gap-3">
-                          <p className="truncate font-semibold">{convo.customerName}</p>
-                          <p className="shrink-0 text-sm text-muted tabular-nums">
-                            {tab === "all"
-                              ? formatWhen(convo.lastCustomerMessageAt, now)
-                              : `Waiting ${formatWait(convo.lastCustomerMessageAt, now)}`}
-                          </p>
-                        </div>
-                        <p className="truncate text-[0.9375rem] text-muted">{preview(convo)}</p>
-                        <div className="mt-2 flex items-center gap-2 text-sm">
-                          {tab !== "needs" && <ConvoBadge convo={convo} />}
-                          {convo.handoverReason && <span className="text-waiting">{convo.handoverReason}</span>}
-                          {convo.messages.some((m) => m.status === "failed") && <Badge tone="bad">Message not sent</Badge>}
+                        <Avatar name={convo.customerName} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline justify-between gap-3">
+                            <p className="truncate font-semibold">{convo.customerName}</p>
+                            <p className="shrink-0 text-sm text-muted tabular-nums">
+                              {tab === "all"
+                                ? formatWhen(convo.lastCustomerMessageAt, now)
+                                : `Waiting ${formatWait(convo.lastCustomerMessageAt, now)}`}
+                            </p>
+                          </div>
+                          <p className="truncate text-[0.9375rem] text-muted">{preview(convo)}</p>
+                          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                            {tab !== "needs" && <ConvoBadge convo={convo} />}
+                            {convo.handoverReason && <span className="text-waiting">{convo.handoverReason}</span>}
+                            {convo.messages.some((m) => m.status === "failed") && <Badge tone="bad">Message not sent</Badge>}
+                          </div>
                         </div>
                       </Link>
                     </li>
@@ -104,7 +107,7 @@ export function InboxLayout({ children }: { children: ReactNode }) {
     </>
   );
   return (
-    <SplitView detailOpen={Boolean(id)} list={list}>
+    <SplitView detailOpen={Boolean(id)} list={list} panel>
       {children}
     </SplitView>
   );

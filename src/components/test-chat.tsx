@@ -49,7 +49,7 @@ function TestChat({ data }: { data: Workspace }) {
       </p>
 
       <form
-        className="rounded-xl border border-line bg-surface p-4 lg:p-5"
+        className="rounded-2xl bg-surface shadow-card p-4 lg:p-6"
         onSubmit={(event) => {
           event.preventDefault();
           if (text.trim()) ask(text.trim());
@@ -76,7 +76,7 @@ function TestChat({ data }: { data: Workspace }) {
           <h2 className="mb-2 font-semibold">Try a question</h2>
           <div className="flex flex-wrap gap-2">
             {sampleAnswers.map((sample) => (
-              <Button key={sample.question} className="h-auto py-2 text-left font-medium whitespace-normal" onClick={() => ask(sample.question)}>
+              <Button key={sample.question} className="h-auto py-2 text-left font-medium whitespace-normal!" onClick={() => ask(sample.question)}>
                 {sample.question}
               </Button>
             ))}
@@ -108,8 +108,8 @@ function Answer({ turn, data }: { turn: Turn; data: Workspace }) {
   }
 
   return (
-    <li className="grid overflow-hidden rounded-xl border border-line bg-surface md:grid-cols-[1fr_17rem]">
-      <div className="flex flex-col gap-3 p-4 lg:p-5">
+    <li className="grid overflow-hidden rounded-2xl bg-surface shadow-card md:grid-cols-[1fr_17rem]">
+      <div className="flex flex-col gap-3 p-4 lg:p-6">
         <div>
           <p className="mb-1 flex items-center gap-2 text-sm text-muted">
             Customer {turn.real && <Badge tone="brand">Real customer</Badge>}
@@ -125,7 +125,7 @@ function Answer({ turn, data }: { turn: Turn; data: Workspace }) {
           {copied ? "Copied" : "Copy answer"}
         </Button>
       </div>
-      <div className={cn("border-t border-line p-4 md:border-t-0 md:border-l lg:p-5", turn.blockedReason && "bg-bad-tint/40")}>
+      <div className={cn("border-t border-line p-4 md:border-t-0 md:border-l lg:p-6", turn.blockedReason && "bg-bad-tint/40")}>
         <h3 className="mb-2 font-semibold">{turn.blockedReason ? "Answer blocked" : "Products used"}</h3>
         {turn.blockedReason && <p className="text-[0.9375rem]">{turn.blockedReason} The handover message is shown instead.</p>}
         {!turn.blockedReason && used.length === 0 && <p className="text-[0.9375rem] text-muted">None. This answer uses the shop settings.</p>}

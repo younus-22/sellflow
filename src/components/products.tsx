@@ -63,8 +63,8 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
 
   return (
     <>
-      <div className="flex flex-col gap-3">
-        <div className="relative">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="relative lg:flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted" aria-hidden />
           <Input
             type="search"
@@ -75,7 +75,7 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]" role="group" aria-label="Filter by stock">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:px-0" role="group" aria-label="Filter by stock">
           {FILTERS.map(([value, label]) => (
             <button
               key={value}
@@ -83,8 +83,8 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
               aria-pressed={filter === value}
               onClick={() => setFilter(value)}
               className={cn(
-                "min-h-11 shrink-0 rounded-[10px] border px-3.5 font-medium transition-colors",
-                filter === value ? "border-primary bg-primary-tint text-accent" : "border-line text-muted hover:bg-raised hover:text-ink",
+                "min-h-11 shrink-0 rounded-full px-4 font-medium transition-colors",
+                filter === value ? "bg-ink text-surface" : "bg-surface text-muted shadow-card hover:text-ink",
               )}
             >
               {label}
@@ -111,8 +111,8 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
       )}
 
       {groups.map(({ product, variants }) => (
-        <section key={product.id} className="overflow-hidden rounded-xl border border-line bg-surface">
-          <div className="px-4 pt-4 pb-2">
+        <section key={product.id} className="overflow-hidden rounded-2xl bg-surface shadow-card">
+          <div className="px-4 pt-4 pb-2 lg:px-6 lg:pt-5">
             <h2 className="font-semibold">
               {product.name} <span className="ml-1 text-sm font-normal text-muted">{product.code}</span>
             </h2>
@@ -125,7 +125,7 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
                   <EditVariant variant={variant} onDone={() => setEditing(null)} />
                 </li>
               ) : (
-                <li key={variant.id} className="flex items-center gap-3 py-2 pr-2 pl-4">
+                <li key={variant.id} className="flex items-center gap-3 py-2 pr-2 pl-4 lg:pr-4 lg:pl-6">
                   <div className="min-w-0 flex-1">
                     <p>
                       {[variant.color, variant.size].filter(Boolean).join(", ") || variant.sku}
@@ -143,7 +143,7 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
                     type="button"
                     aria-label={`Edit ${product.name}, ${variant.color}, ${variant.size}`}
                     onClick={() => setEditing(variant.id)}
-                    className="grid size-11 shrink-0 place-items-center rounded-[10px] text-muted hover:bg-raised hover:text-ink"
+                    className="grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-raised hover:text-ink"
                   >
                     <Pencil className="size-4" aria-hidden />
                   </button>

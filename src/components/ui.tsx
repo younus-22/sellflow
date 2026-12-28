@@ -17,15 +17,15 @@ export function cn(...parts: (string | false | null | undefined)[]) {
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 
 const BUTTON: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-accent",
-  secondary: "border border-control text-ink hover:bg-raised",
-  danger: "border border-bad/60 text-bad hover:bg-bad-tint",
-  ghost: "text-primary hover:bg-raised",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover",
+  secondary: "border border-edge bg-surface text-ink hover:bg-raised",
+  danger: "border border-bad/35 bg-surface text-bad hover:bg-bad-tint",
+  ghost: "text-accent hover:bg-primary-tint",
 };
 
 export function buttonClass(variant: Variant = "secondary", className?: string) {
   return cn(
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-4 font-semibold whitespace-nowrap transition-colors",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-semibold whitespace-nowrap transition-colors",
     "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-raised disabled:text-muted",
     BUTTON[variant],
     className,
@@ -66,7 +66,7 @@ export function Button({
 // Form controls ------------------------------------------------------------
 
 const CONTROL =
-  "w-full min-h-11 rounded-[10px] border border-control bg-raised px-3 py-2 text-base text-ink placeholder:text-muted aria-invalid:border-bad";
+  "w-full min-h-11 rounded-xl border border-control bg-surface px-3 py-2 text-base text-ink transition-colors placeholder:text-muted hover:border-muted aria-invalid:border-bad";
 
 export function Field({
   label,
@@ -117,8 +117,8 @@ export function Switch({ label, checked, onChange }: { label: string; checked: b
       onClick={() => onChange(!checked)}
       className="inline-flex min-h-11 items-center gap-3 font-medium"
     >
-      <span className={cn("flex h-7 w-12 items-center rounded-full border p-0.5 transition-colors", checked ? "border-primary bg-primary" : "border-control bg-raised")}>
-        <span className={cn("size-5 rounded-full transition-transform", checked ? "translate-x-5 bg-on-primary" : "bg-ink")} />
+      <span className={cn("flex h-7 w-12 items-center rounded-full border p-0.5 transition-colors", checked ? "border-primary-strong bg-primary" : "border-control bg-control")}>
+        <span className={cn("size-5 rounded-full bg-surface shadow-card transition-transform", checked && "translate-x-5")} />
       </span>
       {label}
     </button>
@@ -138,7 +138,7 @@ const TONE: Record<Tone, string> = {
 
 export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
-    <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-sm font-medium whitespace-nowrap", TONE[tone])}>
+    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap", TONE[tone])}>
       {children}
     </span>
   );
@@ -162,11 +162,29 @@ export function StockBadge({ stock }: { stock: StockState }) {
   return <Badge tone={STOCK_TONE[stock]}>{STOCK_LABEL[stock]}</Badge>;
 }
 
+const AVATAR = [
+  "bg-[#ffe3c7] text-[#8a3a00]",
+  "bg-[#dcebff] text-[#1d4b8f]",
+  "bg-[#dcf5e6] text-[#11603a]",
+  "bg-[#ece4ff] text-[#55349a]",
+  "bg-[#ffe0e6] text-[#98234a]",
+];
+/** Initials in a colour that stays the same for each customer. */
+export function Avatar({ name }: { name: string }) {
+  const letters = name.trim().split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]);
+  const sum = Array.from(name).reduce((total, letter) => total + letter.codePointAt(0)!, 0);
+  return (
+    <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-full text-sm font-semibold uppercase", AVATAR[sum % AVATAR.length])}>
+      {letters.join("")}
+    </span>
+  );
+}
+
 // Tabs ---------------------------------------------------------------------
 
 export function Tabs({ label, items, active }: { label: string; active: string; items: { id: string; label: string; href: string; count?: number }[] }) {
   return (
-    <nav aria-label={label} className="flex border-b border-line px-2">
+    <nav aria-label={label} className="m-4 flex gap-1 rounded-xl bg-raised p-1">
       {items.map((item) => (
         <Link
           key={item.id}
@@ -175,12 +193,12 @@ export function Tabs({ label, items, active }: { label: string; active: string; 
           scroll={false}
           aria-current={item.id === active ? "page" : undefined}
           className={cn(
-            "-mb-px flex min-h-12 items-center gap-1.5 border-b-2 px-3 text-[0.9375rem] font-medium transition-colors",
-            item.id === active ? "border-primary text-ink" : "border-transparent text-muted hover:text-ink",
+            "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 text-[0.9375rem] font-medium whitespace-nowrap transition-colors",
+            item.id === active ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink",
           )}
         >
           {item.label}
-          {item.count ? <span className="tabular-nums text-accent">{item.count}</span> : null}
+          {item.count ? <span className="font-semibold tabular-nums text-accent">{item.count}</span> : null}
         </Link>
       ))}
     </nav>
@@ -204,13 +222,13 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
       ref={ref}
       onClose={onClose}
       aria-labelledby={id}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-5 text-ink backdrop:bg-black/70"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl bg-surface p-5 text-ink shadow-float transition duration-200 ease-out backdrop:bg-ink/40 starting:open:translate-y-3 starting:open:opacity-0"
     >
       <div className="mb-3 flex items-start justify-between gap-3">
         <h2 id={id} className="pt-2 text-lg font-semibold">
           {title}
         </h2>
-        <button type="button" onClick={onClose} aria-label="Close" className="grid size-11 shrink-0 place-items-center rounded-[10px] text-muted hover:bg-raised hover:text-ink">
+        <button type="button" onClick={onClose} aria-label="Close" className="grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:bg-raised hover:text-ink">
           <X className="size-5" aria-hidden />
         </button>
       </div>
@@ -222,7 +240,7 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
 // Page states --------------------------------------------------------------
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-raised", className)} />;
+  return <div className={cn("animate-pulse rounded-lg bg-line", className)} />;
 }
 
 export function ListSkeleton() {
@@ -281,7 +299,7 @@ export function DataGate({ what, skeleton, children }: { what: string; skeleton:
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-line bg-surface p-4 lg:p-5">
+    <section className="rounded-2xl bg-surface p-4 shadow-card lg:p-6">
       <div className="mb-3 flex min-h-8 items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{title}</h2>
         {action}
@@ -292,11 +310,11 @@ export function Section({ title, action, children }: { title: string; action?: R
 }
 
 /** List and detail. Phones show one at a time, computers show both. */
-export function SplitView({ detailOpen, list, children }: { detailOpen: boolean; list: ReactNode; children: ReactNode }) {
+export function SplitView({ detailOpen, list, panel, children }: { detailOpen: boolean; list: ReactNode; panel?: boolean; children: ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[23.5rem_minmax(0,1fr)]">
-      <div className={cn("lg:block lg:overflow-y-auto lg:border-r lg:border-line", detailOpen && "hidden")}>{list}</div>
-      <div className={cn("min-w-0 flex-1 flex-col lg:flex lg:overflow-y-auto", detailOpen ? "flex" : "hidden")}>{children}</div>
+    <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[24rem_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-3 lg:pr-3 lg:pb-3">
+      <div className={cn("flex-1 bg-surface lg:block lg:overflow-y-auto lg:rounded-2xl lg:shadow-card", detailOpen && "hidden")}>{list}</div>
+      <div className={cn("min-w-0 flex-1 flex-col lg:flex lg:overflow-y-auto", detailOpen ? "flex" : "hidden", panel && "bg-surface lg:rounded-2xl lg:shadow-card")}>{children}</div>
     </div>
   );
 }
@@ -304,7 +322,7 @@ export function SplitView({ detailOpen, list, children }: { detailOpen: boolean;
 export function PageBody({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex-1 lg:overflow-y-auto">
-      <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4 lg:p-6">
+      <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4 lg:px-6 lg:pt-2 lg:pb-10">
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
           {action}
