@@ -21,6 +21,7 @@ export function sampleConversations(now: number): Conversation[] {
 
   const chat = (id: string, customerName: string, messages: Message[], extra: Partial<Conversation> = {}): Conversation => ({
     id,
+    channel: "messenger",
     customerName,
     state: "ai",
     handoverReason: null,
@@ -118,5 +119,81 @@ export function sampleConversations(now: number): Conversation[] {
       { state: "closed" },
     ),
     chat("c11", "Arif Mahmud", [msg("customer", ago(44 * 60), "yes")], { state: "closed" }),
+    chat(
+      "c12",
+      "Lamia Sarker",
+      [
+        msg("customer", night("03:05"), "Ei gold heel ta 38 e ache?", {
+          attachments: ["Photo"],
+          media: {
+            type: "photo",
+            description: "Gold party heel with stone work",
+            match: { productId: "p4", by: "look" },
+          },
+        }),
+        msg("ai", night("03:05"), "Assalamu alaikum! Ami Nodi Footwear er automated assistant. Eta amader Shopno Party Heel. Gold 38 er dam 2450 taka."),
+        msg("customer", night("03:12"), "2300 te rakhen please"),
+        msg("ai", night("03:13"), "Apnar jonno 2340 taka rakhte pari. Ete ki order korbo?"),
+        msg("customer", night("03:20"), "Thik ache. Lamia Sarker, 01700000108, 21 Zindabazar, Sylhet"),
+        msg("ai", night("03:21"), "Order summary\nShopno Party Heel, Gold, 38 × 1: ৳2,340 (list price ৳2,450)\nDelivery (Dhaka r baire): ৳130\nTotal: ৳2,470\nAdvance: ৳130, bKash 01700000000\n\nShob thik thakle \"yes\" likhun.", { kind: "order_summary" }),
+        msg("customer", night("03:25"), "yes, advance bKash e pathaisi. TxID 9KX4M2QPLA"),
+      ],
+      { channel: "instagram" },
+    ),
+    chat(
+      "c13",
+      "Mahin Chowdhury",
+      [
+        msg("customer", ago(95), "", {
+          attachments: ["Voice message"],
+          media: { type: "voice", seconds: 6, transcript: "Jhum sandal er sada rong ta 37 size e ache? Na thakle kokhon ashbe?" },
+        }),
+        msg("ai", ago(94), "Assalamu alaikum! Ami Nodi Footwear er automated assistant. Jhum Flat Sandal white 37 ekhon stock e nai. Ele apnake janabo."),
+      ],
+      { channel: "whatsapp" },
+    ),
+    chat(
+      "c14",
+      "Ayesha Siddika",
+      [
+        msg("customer", ago(50), "", {
+          attachments: ["Photo"],
+          media: {
+            type: "photo",
+            description: "Screenshot of a shoe listing",
+            match: { productId: "p6", by: "code", read: "N-106" },
+          },
+        }),
+        msg("ai", ago(49), "Assalamu alaikum! Ami Nodi Footwear er automated assistant. N-106 holo Tista Sneaker, dam 2150 taka. Kon size lagbe?"),
+        msg("customer", ago(45), "", {
+          attachments: ["Voice message"],
+          media: { type: "voice", seconds: 4, transcript: "40 size lagbe. Duita nile dam komano jabe?" },
+        }),
+        msg("ai", ago(44), "Ji, 2 ta nile mot 300 taka kom paben. Ete ki order korbo?", { status: "draft" }),
+      ],
+      { channel: "whatsapp" },
+    ),
+    chat(
+      "c15",
+      "Sumi Akter",
+      [
+        msg("customer", ago(5 * 24 * 60), "Lal nagra 38 er dam koto?"),
+        msg("ai", ago(5 * 24 * 60 - 1), "Assalamu alaikum! Ami Nodi Footwear er automated assistant. Dhansiri Nagra red 38 er dam 1250 taka."),
+      ],
+      { channel: "whatsapp", state: "closed" },
+    ),
+    chat(
+      "c16",
+      "Proma Das",
+      [msg("customer", ago(20), "", { attachments: ["Photo"], media: { type: "photo", description: "Blue ankle boot", match: null } })],
+      { channel: "instagram", state: "needs_human", handoverReason: "No product matches the photo" },
+    ),
+    chat("c20", "Orin Haque", [
+      msg("customer", ago(260), "Black loafer 39 koto?"),
+      msg("ai", ago(259), "Assalamu alaikum! Ami Nodi Footwear er automated assistant. Rupa Loafer black 39 er dam 1890 taka."),
+    ]),
+    chat("c17", "Kabir Ahmed", [msg("customer", ago(12), "2 ta Tista sneaker white 40 nibo"), msg("ai", ago(11), "Ji, 2 ta nile 300 taka kom. Order summary\nTista Sneaker, White, 40 × 2\nTwo-pair offer: −৳300\nTotal: ৳4,080\n\nShob thik thakle \"yes\" likhun.", { kind: "order_summary" }), msg("customer", ago(8), "yes")], { channel: "whatsapp", state: "closed" }),
+    chat("c18", "Joya Rani", [msg("customer", ago(5 * 24 * 60 + 30), "yes")], { channel: "instagram", state: "closed" }),
+    chat("c19", "Sohel Rana", [msg("customer", ago(6 * 24 * 60), "yes")], { state: "closed" }),
   ];
 }

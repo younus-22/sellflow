@@ -116,9 +116,9 @@ export function Switch({ label, checked, onChange }: { label: string; checked: b
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="inline-flex min-h-11 items-center gap-3 font-medium"
+      className="inline-flex min-h-11 items-center gap-3 text-left font-medium"
     >
-      <span className={cn("flex h-7 w-12 items-center rounded-full border p-0.5 transition-colors", checked ? "border-primary-strong bg-primary" : "border-control bg-control")}>
+      <span className={cn("flex h-7 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors", checked ? "border-primary-strong bg-primary" : "border-control bg-control")}>
         <span className={cn("size-5 rounded-full bg-white shadow-card transition-transform", checked && "translate-x-5")} />
       </span>
       {label}
@@ -183,9 +183,9 @@ export function Avatar({ name }: { name: string }) {
 
 // Tabs ---------------------------------------------------------------------
 
-export function Tabs({ label, items, active }: { label: string; active: string; items: { id: string; label: string; href: string; count?: number }[] }) {
+export function Tabs({ label, items, active, flush }: { label: string; active: string; flush?: boolean; items: { id: string; label: string; href: string; count?: number }[] }) {
   return (
-    <nav aria-label={label} className="m-4 flex gap-1 rounded-xl bg-raised p-1">
+    <nav aria-label={label} className={cn("flex gap-1 overflow-x-auto rounded-xl p-1 [scrollbar-width:none]", flush ? "bg-ink/6" : "m-4 bg-raised")}>
       {items.map((item) => (
         <Link
           key={item.id}
@@ -322,7 +322,7 @@ export function SplitView({ detailOpen, list, panel, children }: { detailOpen: b
 
 export function PageBody({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex-1 lg:overflow-y-auto">
+    <div className="relative flex-1 lg:overflow-y-auto">
       <div className="mx-auto flex max-w-4xl flex-col gap-4 p-4 lg:px-6 lg:pt-2 lg:pb-10">
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>

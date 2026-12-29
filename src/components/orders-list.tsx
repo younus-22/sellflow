@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { money, orderChanges, orderTotal, variantName } from "@/lib/orders";
+import { customersOf } from "@/lib/sales";
+import type { Customer } from "@/lib/sales";
 import { formatWhen, lastNight } from "@/lib/time";
+import { StageBadge } from "./sales-ui";
 import type { Order, Workspace } from "@/lib/types";
 import { Avatar, Badge, DataGate, EmptyState, ListSkeleton, Skeleton, SplitView, Tabs, cn } from "./ui";
 
@@ -58,7 +61,7 @@ function LastNight({ data, now }: { data: Workspace; now: number }) {
   );
 }
 
-function OrderRow({ order, data, now, href, state }: { order: Order; data: Workspace; now: number; href: string; state: "open" | "preview" | null }) {
+function OrderRow({ order, data, customer, now, href, state }: { order: Order; data: Workspace; customer?: Customer; now: number; href: string; state: "open" | "preview" | null }) {
   const names = order.items.map((item) => {
     const variant = data.variants.find((v) => v.id === item.variantId);
     return `${variant ? variantName(variant, data.products) : "Unknown product"} × ${item.quantity}`;
@@ -92,6 +95,9 @@ function OrderRow({ order, data, now, href, state }: { order: Order; data: Works
             </span>
             {order.items.some((i) => i.stockAtSummary === "preorder") && <Badge tone="waiting">Pre-order</Badge>}
             {changed && <Badge tone="bad">Price or stock changed</Badge>}
+            {order.status === "pending_review" && customer?.risk === "risky" && <Badge tone="bad">Often returns</Badge>}
+            {order.advance?.status === "proof_sent" && <Badge tone="waiting">Check payment</Badge>}
+            {order.shipment && <StageBadge stage={order.shipment.stage} />}
             {order.offeredPrice && <span className="text-ink">Offered {money(order.offeredPrice)}</span>}
           </div>
         </div>
@@ -119,6 +125,7 @@ export function OrdersLayout({ children }: { children: ReactNode }) {
       >
         {(data, now) => {
           const orders = ordersInTab(data.orders, tab);
+          const customers = customersOf(data);
           return (
             <>
               <LastNight data={data} now={now} />
@@ -139,6 +146,7 @@ export function OrdersLayout({ children }: { children: ReactNode }) {
                       key={order.id}
                       order={order}
                       data={data}
+                      customer={customers.find((c) => c.phone === order.phone)}
                       now={now}
                       href={`/orders/${order.id}?tab=${tab}`}
                       state={order.id === id ? "open" : !id && index === 0 ? "preview" : null}

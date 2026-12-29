@@ -23,12 +23,17 @@ export function normalizePhone(input: string): string | null {
   return /^01[3-9]\d{8}$/.test(digits) ? digits : null;
 }
 
-export function itemsTotal(items: OrderItem[]): number {
-  return items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+/** What the customer pays for one unit. */
+export function paidPrice(item: OrderItem): number {
+  return item.unitPrice - (item.discount ?? 0);
 }
 
-export function orderTotal(order: Pick<Order, "items" | "delivery">): number {
-  return itemsTotal(order.items) + order.delivery;
+export function itemsTotal(items: OrderItem[]): number {
+  return items.reduce((sum, item) => sum + paidPrice(item) * item.quantity, 0);
+}
+
+export function orderTotal(order: Pick<Order, "items" | "delivery" | "offer">): number {
+  return Math.max(0, itemsTotal(order.items) + order.delivery - (order.offer?.discount ?? 0));
 }
 
 export function deliveryFor(shop: Shop, insideDhaka: boolean): number {
@@ -72,5 +77,12 @@ export function orderChanges(order: Order, variants: Variant[], products: Produc
 }
 
 export function confirmationMessage(order: Order): string {
-  return `Dhonnobad ${order.customerName}! Apnar order #${order.orderNo} confirm hoyeche. Delivery charge shoho total ${money(orderTotal(order))}.`;
+  const base = `Dhonnobad ${order.customerName}! Apnar order #${order.orderNo} confirm hoyeche. Delivery charge shoho total ${money(orderTotal(order))}.`;
+  if (order.advance?.status !== "received") return base;
+  return `${base} Advance ${money(order.advance.amount)} peyechi. Delivery r somoy ${money(codAmount(order))} diben.`;
+}
+
+export function codAmount(order: Order): number {
+  const paid = order.advance?.status === "received" ? order.advance.amount : 0;
+  return Math.max(0, orderTotal(order) - paid);
 }

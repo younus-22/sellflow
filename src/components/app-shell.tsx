@@ -1,16 +1,18 @@
 "use client";
 
-import { FlaskConical, Inbox, LogOut, Moon, Package, Settings, ShoppingBag, TriangleAlert } from "lucide-react";
+import { BellRing, FlaskConical, Inbox, LayoutGrid, LogOut, Megaphone, Moon, Package, Settings, ShoppingBag, Tag, TriangleAlert, Truck, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { load, refresh, useData } from "@/lib/data";
+import { dueFollowUps } from "@/lib/sales";
 import { formatHour } from "@/lib/time";
 import type { Shop } from "@/lib/types";
+import { readyToShip } from "./delivery";
 import { Logo, LogoMark } from "./logo";
 import { ThemeMenu, ThemeSwitch } from "./theme-switch";
-import { cn } from "./ui";
+import { Dialog, cn } from "./ui";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -21,7 +23,7 @@ function modeLabel(shop: Shop) {
 }
 
 function useNavItems() {
-  const { data, role } = useData();
+  const { data, now, role } = useData();
   const toReview = data.orders.filter((o) => o.status === "pending_review").length;
   const waiting = data.conversations.filter(
     (c) => c.state === "needs_human" || c.messages.some((m) => m.status === "draft"),
@@ -29,12 +31,21 @@ function useNavItems() {
   const items = [
     { href: "/orders", label: "Orders", icon: ShoppingBag, count: toReview },
     { href: "/inbox", label: "Inbox", icon: Inbox, count: waiting },
+    { href: "/follow-ups", label: "Follow-ups", icon: BellRing, count: dueFollowUps(data, now).length },
+    { href: "/delivery", label: "Delivery", icon: Truck, count: readyToShip(data.orders) },
+    { href: "/customers", label: "Customers", icon: Users, count: 0, group: true },
     { href: "/products", label: "Products", icon: Package, count: 0 },
-    { href: "/test", label: "Test chat", icon: FlaskConical, count: 0 },
+    { href: "/offers", label: "Offers", icon: Tag, count: 0 },
+    { href: "/marketing", label: "Marketing", icon: Megaphone, count: 0 },
+    { href: "/test", label: "Test chat", icon: FlaskConical, count: 0, group: true },
   ];
   if (role === "owner") items.push({ href: "/settings", label: "Settings", icon: Settings, count: 0 });
   return items;
 }
+type NavItem = ReturnType<typeof useNavItems>[number];
+
+const PHONE_ITEM = "group/nav relative flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition duration-200 ease-out";
+const DESKTOP_ITEM = "group/nav flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3 font-medium";
 
 function Banners() {
   const { data, now, status, role } = useData();
@@ -72,6 +83,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { id } = useParams<{ id?: string }>();
   const { data, status, role, toast } = useData();
   const items = useNavItems();
+  const [more, setMore] = useState(false);
+  const inMore = items.slice(4).some((item) => pathname.startsWith(item.href));
   const roleName = role === "owner" ? "Owner" : "Moderator";
 
   useEffect(() => {
@@ -82,19 +95,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => clearInterval(timer);
   }, []);
 
-  const nav = (phone: boolean) =>
-    items.map(({ href, label, icon: Icon, count }) => {
+  const nav = (list: NavItem[], phone: boolean) =>
+    list.map(({ href, label, icon: Icon, count, group }) => {
       const active = pathname.startsWith(href);
       return (
         <Link
           key={href}
           href={href}
           aria-current={active ? "page" : undefined}
+          onClick={() => setMore(false)}
           className={cn(
-            "group/nav relative flex transition duration-200 ease-out",
-            phone
-              ? "min-h-16 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium"
-              : "min-h-11 items-center gap-3 rounded-xl px-3 font-medium",
+            "relative",
+            phone ? PHONE_ITEM : cn(DESKTOP_ITEM, "transition duration-200 ease-out", group && "mt-3"),
             active
               ? cn("text-ink", !phone && "bg-surface shadow-card")
               : cn("text-muted hover:text-ink", !phone && "hover:translate-x-1 hover:bg-ink/5"),
@@ -127,13 +139,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
 
       <aside className="hidden w-60 shrink-0 flex-col p-3 lg:flex">
-        <Link href="/orders" className="mb-4 flex min-h-12 items-center px-2">
+        <Link href="/orders" className="mb-2 flex min-h-12 shrink-0 items-center px-2">
           <Logo />
         </Link>
-        <nav aria-label="Main" className="flex flex-col gap-1">
-          {nav(false)}
+        <nav aria-label="Main" className="-mx-3 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-2 [scrollbar-width:thin]">
+          {nav(items, false)}
         </nav>
-        <ThemeSwitch className="mt-auto mb-2" />
+        <ThemeSwitch className="my-2 shrink-0" />
         <div className="flex items-center justify-between gap-2 pl-3">
           <p className="text-sm text-muted">Previewing as {roleName}</p>
           <Link href="/login" aria-label="Sign out" title="Sign out" className="grid size-11 place-items-center rounded-xl group/out text-muted transition-colors hover:bg-ink/5 hover:text-ink">
@@ -169,9 +181,21 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {!id && (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
-          {nav(true)}
+          {nav(items.slice(0, 4), true)}
+          <button type="button" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)} className={cn(PHONE_ITEM, inMore ? "text-ink" : "text-muted hover:text-ink")}>
+            <span className={cn("grid h-8 w-14 place-items-center rounded-full transition-colors", inMore && "bg-primary-tint")}>
+              <LayoutGrid className={cn("size-5", inMore && "text-primary-strong")} aria-hidden />
+            </span>
+            More
+          </button>
         </nav>
       )}
+
+      <Dialog open={more && !id} onClose={() => setMore(false)} title="More">
+        <nav aria-label="More" className="-mx-2 flex flex-col gap-1">
+          {nav(items.slice(4).map((item) => ({ ...item, group: false })), false)}
+        </nav>
+      </Dialog>
 
       <div role="status" className="pointer-events-none fixed inset-x-4 bottom-24 z-30 flex justify-center lg:bottom-6 lg:left-64 lg:justify-start">
         {toast && (

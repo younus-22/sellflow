@@ -6,17 +6,23 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { acceptOrderChanges, notify, reviewOrder, sendMessage, updateOrder } from "@/lib/data";
 import {
+  codAmount,
   confirmationMessage,
   deliveryFor,
   money,
   normalizePhone,
   orderChanges,
   orderTotal,
+  paidPrice,
   variantName,
 } from "@/lib/orders";
 import { REPLY_WINDOW, formatWhen, formatWhenInline } from "@/lib/time";
 import type { Order, OrderItem, Workspace } from "@/lib/types";
+import { customerFor } from "@/lib/sales";
+import { DeliverySection } from "./delivery";
+import { AdvanceBox, Bargain, OfferPicker, OrderOffer } from "./order-extras";
 import { ordersInTab, useOrderTab } from "./orders-list";
+import { ChannelTag, RiskBadge } from "./sales-ui";
 import {
   Button,
   DataGate,
@@ -74,6 +80,8 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
   const toReview = order.status === "pending_review";
   const editable = toReview || order.status === "collecting" || order.status === "awaiting_customer";
   const changes = toReview ? orderChanges(order, variants, products, shop) : [];
+  const customer = customerFor(data, order.phone);
+  const received = order.advance?.status === "received";
 
   async function review(status: "confirmed" | "rejected") {
     setRejecting(false);
@@ -91,7 +99,10 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
           </Link>
           <div className="flex-1">
             <h2 className="text-2xl font-semibold tracking-tight">Order #{order.orderNo}</h2>
-            <p className="text-sm text-muted">{formatWhen(order.createdAt, now)}</p>
+            <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+              {formatWhen(order.createdAt, now)}
+              {convo && <ChannelTag channel={convo.channel} />}
+            </p>
           </div>
           <OrderBadge status={order.status} />
         </div>
@@ -103,7 +114,7 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
           </p>
         )}
 
-        {order.status === "confirmed" && convo && <ConfirmationMessage order={order} data={data} canReply={canReply} />}
+        {order.status === "confirmed" && !order.shipment && convo && <ConfirmationMessage key={codAmount(order)} order={order} data={data} canReply={canReply} />}
 
         {editing ? (
           <EditOrder order={order} data={data} onDone={() => setEditing(false)} />
@@ -128,14 +139,20 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
                       <div>
                         <p className="font-medium">{variant ? variantName(variant, products) : "Unknown product"}</p>
                         <p className="text-muted tabular-nums">
-                          {money(item.unitPrice)} × {item.quantity}
+                          {item.discount ? (
+                            <>
+                              <s>{money(item.unitPrice)}</s>{" "}
+                            </>
+                          ) : null}
+                          {money(paidPrice(item))} × {item.quantity}
+                          {item.discount ? " after bargaining" : ""}
                         </p>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">
                           <StockBadge stock={item.stockAtSummary} />
                           {item.stockAtSummary === "preorder" && variant?.preorderNote}
                         </div>
                       </div>
-                      <p className="font-medium tabular-nums">{money(item.unitPrice * item.quantity)}</p>
+                      <p className="font-medium tabular-nums">{money(paidPrice(item) * item.quantity)}</p>
                     </li>
                   );
                 })}
@@ -143,8 +160,15 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
               <dl className="grid grid-cols-[1fr_auto] gap-y-1.5 border-t border-line pt-3 tabular-nums">
                 <dt className="text-muted">Delivery</dt>
                 <dd className="text-right">{money(order.delivery)}</dd>
+                <OrderOffer order={order} editable={editable} />
                 <dt className="text-lg font-semibold">Total</dt>
                 <dd className="text-right text-lg font-semibold">{money(orderTotal(order))}</dd>
+                {received && (
+                  <>
+                    <dt className="text-muted">Left to collect on delivery</dt>
+                    <dd className="text-right font-semibold">{money(codAmount(order))}</dd>
+                  </>
+                )}
                 {order.offeredPrice && (
                   <>
                     <dt className="mt-2 text-waiting">Customer offered</dt>
@@ -152,13 +176,26 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
                   </>
                 )}
               </dl>
+              {editable && <OfferPicker order={order} data={data} />}
+              <Bargain order={order} data={data} />
+              <AdvanceBox order={order} data={data} canReply={canReply} />
             </Section>
+
+            {order.status === "confirmed" && <DeliverySection order={order} now={now} />}
 
             <Section title="Customer">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-medium">{order.customerName}</p>
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                    {order.customerName}
+                    {customer && <RiskBadge risk={customer.risk} />}
+                  </p>
                   <p className="text-muted tabular-nums">{order.phone}</p>
+                  {customer && customer.delivered + customer.returned > 0 && (
+                    <Link href={`/customers?q=${order.phone}`} className="text-[0.9375rem] text-muted underline-offset-4 hover:text-ink hover:underline">
+                      Received {customer.delivered} of {customer.delivered + customer.returned} past parcels
+                    </Link>
+                  )}
                 </div>
                 <a href={`tel:${order.phone}`} className={buttonClass()}>
                   <Phone className="size-4" aria-hidden />
@@ -296,6 +333,7 @@ function EditOrder({ order, data, onDone }: { order: Order; data: Workspace; onD
   const badQuantity = items.some((i) => !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 20);
   const valid = name.trim() && address.trim() && cleanPhone && !badQuantity;
   const delivery = insideDhaka === order.insideDhaka ? order.delivery : deliveryFor(shop, insideDhaka);
+  const changed = items !== order.items || delivery !== order.delivery;
 
   async function save() {
     setTried(true);
@@ -307,8 +345,9 @@ function EditOrder({ order, data, onDone }: { order: Order; data: Workspace; onD
       insideDhaka,
       items,
       delivery,
+      offer: changed ? undefined : order.offer,
     });
-    notify("Order saved");
+    notify(changed && order.offer ? "Order saved. Apply the offer again if needed." : "Order saved");
     onDone();
   }
 
@@ -380,9 +419,10 @@ function EditOrder({ order, data, onDone }: { order: Order; data: Workspace; onD
           )}
         </Field>
 
+        {changed && order.offer && <p className="text-sm text-waiting">Saving removes the {order.offer.name} offer. You can apply it again after.</p>}
         <p className="flex justify-between border-t border-line pt-3 text-lg font-semibold tabular-nums">
           <span>New total</span>
-          <span>{money(orderTotal({ items, delivery }))}</span>
+          <span>{money(orderTotal({ items, delivery, offer: changed ? undefined : order.offer }))}</span>
         </p>
         <div className="flex justify-end gap-3">
           <Button onClick={onDone}>Cancel</Button>

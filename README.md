@@ -2,23 +2,24 @@
 
 **Turn conversations into sales.**
 
-SellFlow is a dashboard for shops that sell through Facebook Messenger. Customers often write at night, when the shop is closed. SellFlow is designed to have an AI assistant answer them and collect their orders. In the morning, the shop's team checks each order and confirms it.
+SellFlow is a dashboard for shops that sell through Facebook Messenger, WhatsApp and Instagram. Customers often write at night, when the shop is closed. SellFlow is designed to have an AI assistant answer them and collect their orders. In the morning, the shop's team checks each order and confirms it.
 
 **[Open the live preview](https://younus-22.github.io/sellflow/)**. Leave the email and password empty, choose Owner or Moderator, then press **Log in**.
 
-> **This is a preview.** The screens work, but all shops, customers, orders and chats are made up. Messenger, the AI, real accounts and the database are not connected yet. Changes disappear when you reload the page.
+> **This is a preview.** The screens work, but all shops, customers, orders and chats are made up. The messaging apps, couriers, the AI, real accounts and the database are not connected yet. Changes disappear when you reload the page.
 
 ![Orders screen in the light theme](screenshots/orders-light.png)
 
 ## How it will work
 
-This is the full flow once Messenger and the AI are connected. The preview shows it with sample data.
+This is the full flow once the messaging apps and the AI are connected. The preview shows it with sample data.
 
-1. A customer asks about a product on Messenger.
+1. A customer asks about a product in a chat. They can type, send a photo or leave a voice message.
 2. The AI answers with the shop's own prices, stock and policies.
 3. The customer agrees to buy, and the AI collects their name, phone number and address.
 4. The order appears under **To review**.
 5. A person checks it, then confirms or rejects it. The AI never confirms an order.
+6. The team books a courier and follows the parcel.
 
 If the AI should not answer, for example when someone asks for a refund, it hands the chat to a person.
 
@@ -26,11 +27,16 @@ If the AI should not answer, for example when someone asks for a refund, it hand
 
 | Screen | What it is for |
 | --- | --- |
-| **Orders** | Check, edit, confirm or reject orders. It warns you if a price or stock changed after the customer said yes. |
-| **Inbox** | Read chats, send replies, check the AI's drafts, or take over from the AI. |
-| **Products** | See and change prices and stock, or import them from a CSV file. |
-| **Test chat** | Try a customer question and see the answer. It uses prepared answers for now. |
-| **Settings** | Choose how the AI replies, and set opening hours, delivery charges and shop policies. |
+| **Orders** | Check, edit, confirm or reject orders. It warns you if a price or stock changed after the customer said yes. You can also agree a lower price, apply an offer or ask for an advance. |
+| **Inbox** | Read chats from every channel in one place, including photo matches and voice transcripts. Send replies, check the AI's drafts, or take over from the AI. |
+| **Follow-ups** | See who to contact today, send a prepared message or call, and record the result. |
+| **Delivery** | Book one or many parcels with a courier and follow their progress. |
+| **Customers** | See each customer's order history and how often they return parcels. |
+| **Products** | See and change prices and stock, set a lowest price for bargaining, or import products from a CSV file. |
+| **Offers** | Create discounts and free delivery deals. |
+| **Marketing** | Reply to comments, set auto replies, schedule posts and compare ad results. |
+| **Test chat** | Try a customer question and see the answer. It uses prepared answers for now, and bargains within your lowest price. |
+| **Settings** | Choose how the AI replies, and set opening hours, delivery charges, advance payments, channels and shop policies. |
 
 The app works on phones and computers, shows messages in Bangla, Banglish and English, and has light, dark and system themes.
 
@@ -52,7 +58,8 @@ The app works on phones and computers, shows messages in Bangla, Banglish and En
 - [x] All screens, with sample data
 - [x] Light, dark and system themes
 - [ ] Real accounts and a database
-- [ ] Facebook Messenger connection
+- [ ] Messenger, WhatsApp and Instagram connections
+- [ ] Courier connections
 - [ ] AI replies
 
 ## For developers
@@ -76,6 +83,7 @@ Open http://localhost:3000.
 | Products, prices, stock | `src/data/products.ts` |
 | Orders | `src/data/orders.ts` |
 | Chats | `src/data/conversations.ts` |
+| Customer history, offers, follow-ups, posts, comments and ads | `src/data/growth.ts` |
 | Test chat answers | `src/data/test-answers.ts` |
 | Colours, light and dark | `src/app/globals.css` |
 | Logo | `src/components/logo.tsx` and `src/app/icon.svg` |

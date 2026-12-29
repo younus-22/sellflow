@@ -1,5 +1,6 @@
+import { trackingIdFor } from "@/lib/sales";
 import { duringLastNight } from "@/lib/time";
-import type { Order, OrderItem, StockState } from "@/lib/types";
+import type { Courier, Order, OrderItem, Shipment, ShipmentStage, StockState } from "@/lib/types";
 
 // Sample orders. Names, addresses and phone numbers are invented placeholders.
 const item = (variantId: string, unitPrice: number, quantity = 1, stock: StockState = "in_stock"): OrderItem => ({
@@ -13,6 +14,12 @@ export function sampleOrders(now: number): Order[] {
   const night = (time: string) => new Date(duringLastNight(now, time)).toISOString();
   const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
   const base = { offeredPrice: null, note: "", rejectReason: null, reviewedBy: null, reviewedAt: null };
+  const ship = (courier: Courier, no: number, ...steps: [ShipmentStage, number][]): Shipment => ({
+    courier,
+    trackingId: trackingIdFor(courier, no),
+    stage: steps.at(-1)![0],
+    events: steps.map(([stage, minutes]) => ({ stage, at: ago(minutes) })),
+  });
 
   return [
     {
@@ -101,6 +108,7 @@ export function sampleOrders(now: number): Order[] {
       insideDhaka: false,
       delivery: 130,
       items: [item("N-106-WHT-40", 2150)],
+      shipment: ship("Pathao", 101, ["booked", 61 * 60], ["picked_up", 54 * 60], ["on_the_way", 40 * 60]),
       reviewedBy: "Owner",
       reviewedAt: ago(62 * 60),
       createdAt: ago(70 * 60),
@@ -121,6 +129,73 @@ export function sampleOrders(now: number): Order[] {
       reviewedBy: "Moderator",
       reviewedAt: ago(37 * 60),
       createdAt: ago(44 * 60),
+    },
+    {
+      ...base,
+      id: "108",
+      orderNo: 108,
+      conversationId: "c12",
+      status: "pending_review",
+      customerName: "Lamia Sarker",
+      phone: "01700000108",
+      address: "21 Zindabazar, Sylhet",
+      insideDhaka: false,
+      delivery: 130,
+      items: [{ ...item("N-104-GLD-38", 2450), discount: 110 }],
+      advance: { amount: 130, wallet: "bKash", status: "proof_sent", transactionId: "9KX4M2QPLA" },
+      createdAt: night("03:25"),
+    },
+    {
+      ...base,
+      id: "109",
+      orderNo: 109,
+      conversationId: "c17",
+      status: "confirmed",
+      customerName: "Kabir Ahmed",
+      phone: "01700000109",
+      address: "Road 11, Banani, Dhaka",
+      insideDhaka: true,
+      delivery: 80,
+      offer: { name: "Two-pair offer", discount: 300 },
+      items: [item("N-106-WHT-40", 2150, 2)],
+      reviewedBy: "Moderator",
+      reviewedAt: ago(4),
+      createdAt: ago(8),
+    },
+    {
+      ...base,
+      id: "99",
+      orderNo: 99,
+      conversationId: "c18",
+      status: "confirmed",
+      customerName: "Joya Rani",
+      phone: "01700000099",
+      address: "House 8, Bashundhara R/A, Dhaka",
+      insideDhaka: true,
+      delivery: 80,
+      items: [item("N-105-RED-38", 1250)],
+      shipment: ship("Steadfast", 99, ["booked", 118 * 60], ["picked_up", 112 * 60], ["on_the_way", 100 * 60], ["delivered", 60 * 60]),
+      reviewedBy: "Owner",
+      reviewedAt: ago(119 * 60),
+      createdAt: ago(5 * 24 * 60 + 30),
+    },
+    {
+      ...base,
+      id: "98",
+      orderNo: 98,
+      conversationId: "c19",
+      status: "confirmed",
+      customerName: "Sohel Rana",
+      phone: "01700000098",
+      address: "KDA Avenue, Khulna",
+      insideDhaka: false,
+      delivery: 130,
+      advance: { amount: 130, wallet: "bKash", status: "received", transactionId: "8JQ2W7LDNE" },
+      items: [item("N-102-BLK-39", 1890)],
+      shipment: ship("RedX", 98, ["booked", 140 * 60], ["picked_up", 130 * 60], ["on_the_way", 110 * 60], ["returned", 180]),
+      reviewedBy: "Owner",
+      reviewedAt: ago(141 * 60),
+      createdAt: ago(6 * 24 * 60),
     },
   ];
 }

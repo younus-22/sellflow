@@ -5,12 +5,30 @@
 
 import { useSyncExternalStore } from "react";
 import { sampleConversations } from "@/data/conversations";
+import { sampleAds, sampleComments, sampleFollowUps, sampleHistory, sampleOffers, samplePosts, sampleRules, sampleStockWaits } from "@/data/growth";
 import { sampleOrders } from "@/data/orders";
 import { products, variants } from "@/data/products";
 import { shop } from "@/data/shop";
 import type { InventoryRow } from "./csv";
-import { deliveryFor } from "./orders";
-import type { Conversation, Message, MsgKind, Order, Role, Shop, Variant, Workspace } from "./types";
+import { deliveryFor, variantName } from "./orders";
+import { FOLLOW_UP, bookingBlock, trackingIdFor } from "./sales";
+import type {
+  CommentRule,
+  Conversation,
+  Courier,
+  FollowUp,
+  FollowUpReason,
+  Message,
+  MsgKind,
+  Offer,
+  Order,
+  Post,
+  Role,
+  ShipmentStage,
+  Shop,
+  Variant,
+  Workspace,
+} from "./types";
 
 interface State {
   status: "loading" | "ready" | "error";
@@ -20,7 +38,21 @@ interface State {
   data: Workspace;
 }
 
-const EMPTY: Workspace = { shop, products: [], variants: [], conversations: [], orders: [] };
+const EMPTY: Workspace = {
+  shop,
+  products: [],
+  variants: [],
+  conversations: [],
+  orders: [],
+  history: [],
+  offers: [],
+  followUps: [],
+  stockWaits: [],
+  posts: [],
+  comments: [],
+  commentRules: [],
+  ads: [],
+};
 const INITIAL: State = { status: "loading", now: 0, role: "owner", toast: null, data: EMPTY };
 
 let state = INITIAL;
@@ -81,6 +113,14 @@ function fill(preview: string | null) {
       variants: variants(now),
       conversations: sampleConversations(now),
       orders: sampleOrders(now),
+      history: sampleHistory,
+      offers: sampleOffers,
+      followUps: sampleFollowUps(now),
+      stockWaits: sampleStockWaits,
+      posts: samplePosts(now),
+      comments: sampleComments(now),
+      commentRules: sampleRules,
+      ads: sampleAds,
     },
   });
 }
@@ -120,7 +160,9 @@ export async function acceptOrderChanges(id: string) {
     delivery: deliveryFor(state.data.shop, order.insideDhaka),
     items: order.items.map((item) => {
       const variant = state.data.variants.find((v) => v.id === item.variantId);
-      return variant ? { ...item, unitPrice: variant.price, stockAtSummary: variant.stock } : item;
+      if (!variant) return item;
+      const discount = item.discount && Math.min(item.discount, variant.price - 1);
+      return { ...item, unitPrice: variant.price, stockAtSummary: variant.stock, ...(discount && { discount }) };
     }),
   });
 }
@@ -131,6 +173,95 @@ export async function reviewOrder(id: string, status: "confirmed" | "rejected", 
   if (order?.status !== "pending_review") return; // confirming twice has no effect
   patchOrder(id, { status, rejectReason, reviewedBy: actor(), reviewedAt: new Date().toISOString() });
   notify(`Order #${order.orderNo} ${status}`);
+}
+
+// Delivery -----------------------------------------------------------------
+
+export async function bookShipments(ids: string[], courier: Courier) {
+  await wait(500);
+  const at = new Date().toISOString();
+  let booked = 0;
+  const orders = state.data.orders.map((order) => {
+    if (!ids.includes(order.id) || bookingBlock(order)) return order;
+    booked += 1;
+    return { ...order, shipment: { courier, trackingId: trackingIdFor(courier, order.orderNo), stage: "booked" as const, events: [{ stage: "booked" as const, at }] } };
+  });
+  setData({ orders });
+  if (booked) notify(`${booked === 1 ? "1 parcel" : `${booked} parcels`} booked with ${courier}`);
+}
+
+/** Stands in for an update from the courier. */
+export async function moveShipment(id: string, stage: ShipmentStage) {
+  await wait();
+  const order = state.data.orders.find((o) => o.id === id);
+  const shipment = order?.shipment;
+  if (!order || !shipment || shipment.stage === "delivered" || shipment.stage === "returned") return;
+  const now = Date.now();
+  patchOrder(id, { shipment: { ...shipment, stage, events: [...shipment.events, { stage, at: new Date(now).toISOString() }] } });
+  const who = { customerName: order.customerName, phone: order.phone, conversationId: order.conversationId };
+  if (stage === "returned") addFollowUp("returned", who, `${shipment.courier} returned order #${order.orderNo}. Ask why, and whether to send it again.`);
+  if (stage === "delivered") addFollowUp("review", who, `Received order #${order.orderNo}.`);
+}
+
+// Follow-ups ---------------------------------------------------------------
+
+function addFollowUp(reason: FollowUpReason, who: Pick<FollowUp, "customerName" | "phone" | "conversationId">, detail: string) {
+  const now = Date.now();
+  const dueAt = new Date(now + FOLLOW_UP[reason].delay).toISOString();
+  set({ now });
+  setData({ followUps: [...state.data.followUps, { ...who, id: newId(), reason, detail, note: "", dueAt, outcome: null }] });
+}
+
+export function updateFollowUp(id: string, patch: Partial<FollowUp>) {
+  setData({ followUps: state.data.followUps.map((f) => (f.id === id ? { ...f, ...patch } : f)) });
+}
+
+// Offers -------------------------------------------------------------------
+
+export async function saveOffer(offer: Omit<Offer, "id"> & { id?: string }) {
+  await wait();
+  const { offers } = state.data;
+  setData({ offers: offer.id ? offers.map((o) => (o.id === offer.id ? { ...offer, id: o.id } : o)) : [{ ...offer, id: newId() }, ...offers] });
+  notify("Offer saved");
+}
+
+export function toggleOffer(id: string, active: boolean) {
+  setData({ offers: state.data.offers.map((o) => (o.id === id ? { ...o, active } : o)) });
+}
+
+export function deleteOffer(id: string) {
+  setData({ offers: state.data.offers.filter((o) => o.id !== id) });
+  notify("Offer deleted");
+}
+
+// Marketing ----------------------------------------------------------------
+
+export async function replyToComment(id: string, body: string) {
+  await wait(400);
+  setData({ comments: state.data.comments.map((c) => (c.id === id ? { ...c, reply: { body, by: actor() } } : c)) });
+  notify("Reply posted");
+}
+
+export async function addCommentRule(rule: Omit<CommentRule, "id">) {
+  await wait();
+  setData({ commentRules: [...state.data.commentRules, { ...rule, id: newId() }] });
+  notify("Rule added");
+}
+
+export function deleteCommentRule(id: string) {
+  setData({ commentRules: state.data.commentRules.filter((r) => r.id !== id) });
+  notify("Rule deleted");
+}
+
+export async function addPost(post: Omit<Post, "id" | "stats">) {
+  await wait(400);
+  setData({ posts: [{ ...post, id: newId(), stats: { comments: 0, chats: 0, orders: 0, sales: 0 } }, ...state.data.posts] });
+  notify(post.status === "scheduled" ? "Post scheduled" : "Post published");
+}
+
+export function deletePost(id: string) {
+  setData({ posts: state.data.posts.filter((p) => p.id !== id) });
+  notify("Scheduled post cancelled");
 }
 
 // Conversations ------------------------------------------------------------
@@ -161,6 +292,15 @@ export async function sendMessage(convoId: string, body: string, kind: MsgKind =
   }));
   await wait(600);
   patchMessage(convoId, id, { status: "sent" });
+}
+
+/** Adds a message without taking the chat away from the AI. */
+export async function appendMessage(convoId: string, body: string, kind: MsgKind) {
+  await wait(400);
+  const message: Message = { id: newId(), author: "moderator", status: "sent", kind, body, attachments: [], error: null, sentAt: new Date().toISOString() };
+  patchConvo(convoId, (c) => ({
+    messages: [...c.messages.filter((m) => m.status !== "draft"), message, ...c.messages.filter((m) => m.status === "draft")],
+  }));
 }
 
 export async function sendDraft(convoId: string, draftId: string, body: string) {
@@ -197,9 +337,16 @@ export function resumeAi(convoId: string) {
 
 export async function deleteCustomer(convoId: string) {
   await wait();
+  const { orders, followUps, stockWaits, history } = state.data;
+  const linked = <T extends { conversationId: string | null; phone: string | null }>(list: T[]) => list.filter((x) => x.conversationId === convoId);
+  const phones = new Set([...linked(orders), ...linked(followUps), ...linked(stockWaits)].map((x) => x.phone).filter(Boolean));
+  const keep = (x: { conversationId: string | null; phone: string | null }) => x.conversationId !== convoId && !(x.phone && phones.has(x.phone));
   setData({
     conversations: state.data.conversations.filter((c) => c.id !== convoId),
-    orders: state.data.orders.filter((o) => o.conversationId !== convoId),
+    orders: orders.filter((o) => o.conversationId !== convoId),
+    followUps: followUps.filter(keep),
+    stockWaits: stockWaits.filter(keep),
+    history: history.filter((h) => !phones.has(h.phone)),
   });
   notify("Customer data deleted");
 }
@@ -212,8 +359,27 @@ export async function updateVariant(
 ) {
   await wait();
   const checkedAt = new Date().toISOString();
-  setData({ variants: state.data.variants.map((v) => (v.id === id ? { ...v, ...patch, checkedAt } : v)) });
-  notify("Product saved");
+  const told = replaceVariants(state.data.variants.map((v) => (v.id === id ? { ...v, ...patch, checkedAt } : v)));
+  notify(told ? `Product saved. ${told} follow-up added for a customer who was waiting.` : "Product saved");
+}
+
+export async function setMinPrice(productId: string, minPrice: number | null) {
+  await wait();
+  setData({ products: state.data.products.map((p) => (p.id === productId ? { ...p, minPrice } : p)) });
+  notify(minPrice ? "Bargaining saved" : "Bargaining turned off");
+}
+
+/** Saves new variants and queues a follow-up for anyone waiting on one that is back. */
+function replaceVariants(next: Variant[]) {
+  setData({ variants: next });
+  const ready = (id: string) => next.find((v) => v.id === id && v.active && v.stock === "in_stock");
+  const { stockWaits } = state.data;
+  const done = stockWaits.filter((w) => ready(w.variantId));
+  setData({ stockWaits: stockWaits.filter((w) => !ready(w.variantId)) });
+  for (const { variantId, ...who } of done) {
+    addFollowUp("back_in_stock", who, `${variantName(ready(variantId)!, state.data.products)} is back in stock.`);
+  }
+  return done.length;
 }
 
 export async function importInventory(rows: InventoryRow[]) {
@@ -228,6 +394,7 @@ export async function importInventory(rows: InventoryRow[]) {
       name: row.productName,
       description: row.description,
       url: row.url,
+      minPrice: existing?.minPrice ?? null,
     });
   }
   const nextVariants = new Map(state.data.variants.map((v) => [v.sku, { ...v, active: false }]));
@@ -246,11 +413,17 @@ export async function importInventory(rows: InventoryRow[]) {
       active: true,
     });
   }
-  setData({ products: [...nextProducts.values()], variants: [...nextVariants.values()] });
+  setData({ products: [...nextProducts.values()] });
+  replaceVariants([...nextVariants.values()]);
   notify(`Import finished: ${rows.length} ${rows.length === 1 ? "row" : "rows"}`);
 }
 
 // Settings -----------------------------------------------------------------
+
+export function toggleFollowUpReason(reason: FollowUpReason, on: boolean) {
+  const off = state.data.shop.followUpReasonsOff.filter((r) => r !== reason);
+  setData({ shop: { ...state.data.shop, followUpReasonsOff: on ? off : [...off, reason] } });
+}
 
 export async function saveShop(patch: Partial<Shop>) {
   await wait();

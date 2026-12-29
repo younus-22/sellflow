@@ -8,7 +8,7 @@ const bengali = Noto_Sans_Bengali({ variable: "--font-bengali", subsets: ["benga
 
 export const metadata: Metadata = {
   title: { default: "SellFlow", template: "%s | SellFlow" },
-  description: "Review night-time Messenger orders and reply to customers.",
+  description: "Review night-time orders and reply to customers on Messenger, WhatsApp and Instagram.",
   robots: { index: false, follow: false },
 };
 

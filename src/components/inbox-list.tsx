@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
+import { CHANNEL_LABEL } from "@/lib/sales";
 import { formatWait, formatWhen } from "@/lib/time";
-import type { Conversation } from "@/lib/types";
-import { Avatar, Badge, DataGate, EmptyState, ListSkeleton, SplitView, Tabs, cn } from "./ui";
+import type { Channel, Conversation } from "@/lib/types";
+import { ChannelTag } from "./sales-ui";
+import { Avatar, Badge, DataGate, EmptyState, ListSkeleton, Select, SplitView, Tabs, cn } from "./ui";
 
 const TABS = {
   needs: { label: "Needs you", empty: "Nobody is waiting for you. Chats the AI hands over appear here." },
   drafts: { label: "Drafts", empty: "No drafts to check. Answers the AI writes appear here before they are sent." },
-  all: { label: "All", empty: "No chats yet. New Messenger chats appear here." },
+  all: { label: "All", empty: "No chats yet. New chats from Messenger, WhatsApp and Instagram appear here." },
 } as const;
 type Tab = keyof typeof TABS;
 
@@ -18,6 +20,18 @@ export function useInboxTab(): Tab {
   const tab = useSearchParams().get("tab");
   return tab && tab in TABS ? (tab as Tab) : "needs";
 }
+
+/** The open tab and channel filter, kept in the address so every link carries them. */
+export function useInboxFilter() {
+  const tab = useInboxTab();
+  const asked = useSearchParams().get("channel");
+  const channel = (Object.keys(CHANNEL_LABEL) as Channel[]).find((c) => c === asked) ?? null;
+  return { tab, channel, query: inboxQuery(tab, channel), chatHref: (id: string) => `/inbox/${id}?${inboxQuery(tab, channel)}` };
+}
+
+const inboxQuery = (tab: string, channel: Channel | null) => `tab=${tab}${channel ? `&channel=${channel}` : ""}`;
+export const inChannel = (conversations: Conversation[], channel: Channel | null) =>
+  channel ? conversations.filter((c) => c.channel === channel) : conversations;
 
 export const draftOf = (convo: Conversation) => convo.messages.find((m) => m.status === "draft");
 
@@ -39,18 +53,39 @@ export function ConvoBadge({ convo }: { convo: Conversation }) {
 function preview(convo: Conversation) {
   const message = convo.messages.filter((m) => m.author === "customer").at(-1);
   if (!message) return "";
-  return message.body || `Sent: ${message.attachments.join(", ").toLowerCase()}`;
+  if (message.body) return message.body;
+  if (message.media?.type === "voice") return `Voice: ${message.media.transcript}`;
+  if (message.media?.type === "photo") return `Photo: ${message.media.description}`;
+  return `Sent: ${message.attachments.join(", ").toLowerCase()}`;
 }
 
 export function InboxLayout({ children }: { children: ReactNode }) {
   const { id } = useParams<{ id?: string }>();
-  const tab = useInboxTab();
+  const { tab, channel, chatHref } = useInboxFilter();
+  const router = useRouter();
   const list = (
     <>
-      <h1 className="px-5 pt-5 text-2xl font-semibold tracking-tight">Inbox</h1>
+      <div className="flex items-center justify-between gap-3 px-5 pt-5">
+        <h1 className="text-2xl font-semibold tracking-tight">Inbox</h1>
+        <div className="w-44">
+          <Select
+            aria-label="Filter by channel"
+            value={channel ?? ""}
+            onChange={(e) => router.replace(`/inbox?${inboxQuery(tab, (e.target.value || null) as Channel | null)}`, { scroll: false })}
+          >
+            <option value="">All channels</option>
+            {Object.entries(CHANNEL_LABEL).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
       <DataGate what="your chats" skeleton={<ListSkeleton />}>
         {(data, now) => {
-          const chats = chatsInTab(data.conversations, tab);
+          const all = inChannel(data.conversations, channel);
+          const chats = chatsInTab(all, tab);
           return (
             <>
               <Tabs
@@ -59,8 +94,8 @@ export function InboxLayout({ children }: { children: ReactNode }) {
                 items={Object.entries(TABS).map(([key, value]) => ({
                   id: key,
                   label: value.label,
-                  href: `/inbox?tab=${key}`,
-                  count: key === "all" ? undefined : chatsInTab(data.conversations, key as Tab).length,
+                  href: `/inbox?${inboxQuery(key, channel)}`,
+                  count: key === "all" ? undefined : chatsInTab(all, key as Tab).length,
                 }))}
               />
               {chats.length ? (
@@ -68,7 +103,7 @@ export function InboxLayout({ children }: { children: ReactNode }) {
                   {chats.map((convo, index) => (
                     <li key={convo.id}>
                       <Link
-                        href={`/inbox/${convo.id}?tab=${tab}`}
+                        href={chatHref(convo.id)}
                         aria-current={convo.id === id ? "page" : undefined}
                         className={cn(
                           "group/row flex items-start gap-3 rounded-xl p-3 transition duration-200 ease-out hover:translate-x-1 hover:bg-raised",
@@ -88,6 +123,7 @@ export function InboxLayout({ children }: { children: ReactNode }) {
                           </div>
                           <p className="truncate text-[0.9375rem] text-muted">{preview(convo)}</p>
                           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                            <ChannelTag channel={convo.channel} />
                             {tab !== "needs" && <ConvoBadge convo={convo} />}
                             {convo.handoverReason && <span className="text-waiting">{convo.handoverReason}</span>}
                             {convo.messages.some((m) => m.status === "failed") && <Badge tone="bad">Message not sent</Badge>}
@@ -98,7 +134,7 @@ export function InboxLayout({ children }: { children: ReactNode }) {
                   ))}
                 </ul>
               ) : (
-                <EmptyState>{TABS[tab].empty}</EmptyState>
+                <EmptyState>{channel ? `No ${CHANNEL_LABEL[channel]} chats in this list. Choose All channels to see more.` : TABS[tab].empty}</EmptyState>
               )}
             </>
           );

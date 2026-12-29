@@ -1,14 +1,16 @@
 "use client";
 
-import { ArrowLeft, ChevronRight, EllipsisVertical, Paperclip, Phone } from "lucide-react";
+import { ArrowLeft, ChevronRight, EllipsisVertical, Image as PhotoIcon, Mic, Paperclip, Phone, ScanSearch } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { deleteCustomer, discardDraft, resumeAi, retryMessage, sendDraft, sendMessage, takeOver, useData } from "@/lib/data";
 import { money, orderTotal } from "@/lib/orders";
+import { CHANNEL_LABEL, customerFor, dueFollowUps } from "@/lib/sales";
 import { REPLY_WINDOW, formatWhenInline } from "@/lib/time";
-import type { Conversation, Message, Order, Workspace } from "@/lib/types";
-import { ConvoBadge, chatsInTab, draftOf, useInboxTab } from "./inbox-list";
+import type { Channel, Conversation, Media, Message, Order, Workspace } from "@/lib/types";
+import { ConvoBadge, chatsInTab, draftOf, inChannel, useInboxFilter } from "./inbox-list";
+import { ChannelTag, RiskBadge } from "./sales-ui";
 import { Avatar, Button, DataGate, DetailSkeleton, Dialog, EmptyState, OrderBadge, Textarea, buttonClass, cn } from "./ui";
 
 const LIMIT = 2000;
@@ -19,11 +21,11 @@ const unsent = new Map<string, string>();
 
 export function ChatPane() {
   const { id } = useParams<{ id?: string }>();
-  const tab = useInboxTab();
+  const { tab, channel } = useInboxFilter();
   return (
     <DataGate what="this chat" skeleton={<DetailSkeleton />}>
       {(data, now) => {
-        const convo = id ? data.conversations.find((c) => c.id === id) : chatsInTab(data.conversations, tab)[0];
+        const convo = id ? data.conversations.find((c) => c.id === id) : chatsInTab(inChannel(data.conversations, channel), tab)[0];
         if (convo) return <Chat key={convo.id} convo={convo} data={data} now={now} />;
         return id ? (
           <EmptyState
@@ -45,7 +47,7 @@ export function ChatPane() {
 
 function Chat({ convo, data, now }: { convo: Conversation; data: Workspace; now: number }) {
   const router = useRouter();
-  const tab = useInboxTab();
+  const { query, chatHref } = useInboxFilter();
   const { role } = useData();
   const { id } = useParams<{ id?: string }>();
   const [deleting, setDeleting] = useState(false);
@@ -55,7 +57,10 @@ function Chat({ convo, data, now }: { convo: Conversation; data: Workspace; now:
   const messages = convo.messages.filter((m) => m.status !== "draft");
   const orders = data.orders.filter((o) => o.conversationId === convo.id);
   const order = orders.find((o) => o.status !== "rejected" && o.status !== "cancelled");
-  const phone = orders[0]?.phone;
+  const phone = orders[0]?.phone ?? [...data.followUps, ...data.stockWaits].find((f) => f.conversationId === convo.id && f.phone)?.phone;
+  const customer = phone ? customerFor(data, phone) : undefined;
+  const app = convo.channel === "messenger" ? "Facebook" : CHANNEL_LABEL[convo.channel];
+  const followUp = convo.channel === "whatsapp" && dueFollowUps(data, now).some((f) => f.conversationId === convo.id);
   const deadline = new Date(convo.lastCustomerMessageAt).getTime() + REPLY_WINDOW;
 
   // Open at the newest message, and follow new ones. The 5 second refresh does not scroll.
@@ -65,20 +70,30 @@ function Chat({ convo, data, now }: { convo: Conversation; data: Workspace; now:
 
   // Keep this chat open even when an action moves it out of the current list.
   const pin = () => {
-    if (!id) router.replace(`/inbox/${convo.id}?tab=${tab}`, { scroll: false });
+    if (!id) router.replace(chatHref(convo.id), { scroll: false });
   };
 
   return (
     <>
       <div className="sticky top-14 z-10 border-b border-line bg-surface lg:top-0">
         <div className="flex min-h-16 items-center gap-2 px-4 lg:px-6">
-          <Link href={`/inbox?tab=${tab}`} aria-label="Back to inbox" className="-ml-3 grid size-11 shrink-0 place-items-center lg:hidden">
+          <Link href={`/inbox?${query}`} aria-label="Back to inbox" className="-ml-3 grid size-11 shrink-0 place-items-center lg:hidden">
             <ArrowLeft className="size-5" aria-hidden />
           </Link>
           <span className="mr-1 hidden lg:block">
             <Avatar name={convo.customerName} />
           </span>
-          <h2 className="min-w-0 flex-1 truncate text-lg font-semibold">{convo.customerName}</h2>
+          <div className="min-w-0 flex-1 py-2">
+            <h2 className="truncate text-lg leading-snug font-semibold">{convo.customerName}</h2>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <ChannelTag channel={convo.channel} />
+              {customer && customer.risk !== "new" && (
+                <Link href={`/customers?q=${customer.phone}`} className="rounded-full transition hover:-translate-y-0.5">
+                  <RiskBadge risk={customer.risk} />
+                </Link>
+              )}
+            </div>
+          </div>
           <ConvoBadge convo={convo} />
           {role === "owner" && (
             <details className="relative -mr-3">
@@ -109,7 +124,7 @@ function Chat({ convo, data, now }: { convo: Conversation; data: Workspace; now:
         {order && <OrderCard order={order} />}
         <ol className="flex flex-col gap-4">
           {messages.map((message) => (
-            <Bubble key={message.id} message={message} convoId={convo.id} now={now} />
+            <Bubble key={message.id} message={message} convoId={convo.id} channel={convo.channel} data={data} now={now} />
           ))}
         </ol>
         <div ref={end} className="scroll-mb-80" />
@@ -122,10 +137,15 @@ function Chat({ convo, data, now }: { convo: Conversation; data: Workspace; now:
               <div>
                 <p className="font-semibold">Reply time has ended</p>
                 <p className="text-[0.9375rem] text-muted">
-                  {phone ? `Facebook allows replies for 24 hours. Call ${phone} instead.` : "Facebook allows replies for 24 hours. No phone number is saved."}
+                  {app} allows replies for 24 hours. {followUp ? "You can send an approved message from Follow-ups." : phone ? `Call ${phone} instead.` : "No phone number is saved."}
                 </p>
               </div>
-              {phone && (
+              {followUp && (
+                <Link href="/follow-ups" className={buttonClass("primary")}>
+                  Open Follow-ups
+                </Link>
+              )}
+              {phone && !followUp && (
                 <a href={`tel:${phone}`} className={buttonClass("primary")}>
                   <Phone className="size-4" aria-hidden />
                   Call
@@ -166,7 +186,7 @@ function Chat({ convo, data, now }: { convo: Conversation; data: Workspace; now:
 
       <Dialog open={deleting} onClose={() => setDeleting(false)} title="Delete customer data?">
         <p className="text-muted">
-          This deletes the chat with {convo.customerName} and {orders.length === 1 ? "1 order" : `${orders.length} orders`}. You cannot undo it.
+          This deletes the chat with {convo.customerName} and {orders.length === 1 ? "1 order" : `${orders.length} orders`}, along with their follow-ups and delivery history. You cannot undo it.
         </p>
         <div className="mt-5 flex justify-end gap-3">
           <Button onClick={() => setDeleting(false)}>Keep data</Button>
@@ -174,7 +194,7 @@ function Chat({ convo, data, now }: { convo: Conversation; data: Workspace; now:
             variant="danger"
             onClick={async () => {
               await deleteCustomer(convo.id);
-              router.replace(`/inbox?tab=${tab}`);
+              router.replace(`/inbox?${query}`);
             }}
           >
             Delete data
@@ -198,7 +218,68 @@ function OrderCard({ order }: { order: Order }) {
   );
 }
 
-function Bubble({ message, convoId, now }: { message: Message; convoId: string; now: number }) {
+const BARS = [8, 14, 20, 12, 24, 16, 10, 18, 26, 14, 8, 20, 22, 12, 16, 10, 18, 12, 8, 6];
+const MATCHED = { code: "Matched by product code", text: "Matched by text in the photo", look: "Likely match by appearance" };
+
+function MediaView({ media, data }: { media: Media; data: Workspace }) {
+  if (media.type === "voice") {
+    const time = `${Math.floor(media.seconds / 60)}:${String(media.seconds % 60).padStart(2, "0")}`;
+    return (
+      <div className="w-72 max-w-full whitespace-normal">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-on-primary">
+            <Mic className="size-4" aria-hidden />
+          </span>
+          <span className="flex h-7 min-w-0 flex-1 items-center gap-[3px] overflow-hidden" aria-hidden>
+            {BARS.map((h, i) => (
+              <span key={i} className="w-[3px] shrink-0 rounded-full bg-control" style={{ height: h }} />
+            ))}
+          </span>
+          <span className="text-sm text-muted tabular-nums">
+            <span className="sr-only">Voice message, </span>
+            {time}
+          </span>
+        </div>
+        <div className="mt-2 border-t border-line pt-2">
+          <p className="text-sm font-medium text-muted">Transcript</p>
+          <p>{media.transcript}</p>
+        </div>
+      </div>
+    );
+  }
+  const product = media.match && data.products.find((p) => p.id === media.match!.productId);
+  const prices = product ? data.variants.filter((v) => v.productId === product.id && v.active).map((v) => v.price) : [];
+  return (
+    <div className="w-72 max-w-full py-1 whitespace-normal">
+      <div role="img" aria-label={`Photo: ${media.description}`} className="flex h-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-control bg-surface px-4 text-center">
+        <PhotoIcon className="size-7 text-muted" aria-hidden />
+        <p className="leading-snug">
+          {media.description}
+          <span className="block text-sm text-muted">Sample photo</span>
+        </p>
+      </div>
+      {media.match && product ? (
+        <div className="mt-2.5 flex gap-2.5 leading-snug">
+          <ScanSearch className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />
+          <div>
+            <p className="font-semibold">
+              {product.name}
+              {prices.length > 0 && <span className="ml-2 font-normal tabular-nums">{money(Math.min(...prices))}</span>}
+            </p>
+            <p className="text-sm text-muted">
+              {MATCHED[media.match.by]}
+              {media.match.read && ` ${media.match.read}`}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-2.5 leading-snug text-waiting">No matching product found.</p>
+      )}
+    </div>
+  );
+}
+
+function Bubble({ message, convoId, channel, data, now }: { message: Message; convoId: string; channel: Channel; data: Workspace; now: number }) {
   const mine = message.author !== "customer";
   const failed = message.status === "failed";
   return (
@@ -211,16 +292,18 @@ function Bubble({ message, convoId, now }: { message: Message; convoId: string; 
           failed && "border border-bad/35 bg-bad-tint",
         )}
       >
-        {message.attachments.map((type) => (
+        {message.media && <MediaView media={message.media} data={data} />}
+        {!message.media && message.attachments.map((type) => (
           <span key={type} className="flex items-center gap-2 text-muted">
             <Paperclip className="size-4" aria-hidden />
-            {type} (open it in Messenger)
+            {type} (open it in {CHANNEL_LABEL[channel]})
           </span>
         ))}
-        {message.body}
+        {message.media && message.body ? <p className="mt-1">{message.body}</p> : message.body}
       </div>
       <p className="px-1 text-sm text-muted">
-        <span className="font-medium text-ink">{AUTHOR[message.author]}</span>, {formatWhenInline(message.sentAt, now)}
+        <span className="font-medium text-ink">{AUTHOR[message.author]}</span>
+        {message.kind === "follow_up" && ", follow-up"}, {formatWhenInline(message.sentAt, now)}
         {message.status === "sending" && ", sending"}
         {message.status === "sent" && ", sent"}
         {failed && <span className="text-bad">, not sent</span>}

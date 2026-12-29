@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { saveShop, useData } from "@/lib/data";
+import { money, normalizePhone } from "@/lib/orders";
+import { CHANNEL_LABEL, wholeNumber } from "@/lib/sales";
 import { formatHour } from "@/lib/time";
-import type { ReplyMode, Shop } from "@/lib/types";
-import { Badge, Button, DataGate, DetailSkeleton, Dialog, EmptyState, Field, Input, PageBody, Textarea, buttonClass, cn } from "./ui";
+import type { AdvanceRule, Channel, ChannelStatus, ReplyMode, Shop, Wallet } from "@/lib/types";
+import { ChannelTag } from "./sales-ui";
+import { Badge, Button, DataGate, DetailSkeleton, Dialog, EmptyState, Field, Input, PageBody, Select, Textarea, buttonClass, cn } from "./ui";
 
 export function SettingsPage() {
   const { role } = useData();
@@ -19,6 +22,7 @@ export function SettingsPage() {
               <ReplyModeSection shop={data.shop} />
               <HoursSection shop={data.shop} />
               <DeliverySection shop={data.shop} />
+              <AdvanceSection shop={data.shop} />
               <PoliciesSection shop={data.shop} />
               <PageStatusSection shop={data.shop} />
               <UsageSection shop={data.shop} />
@@ -166,16 +170,148 @@ function PoliciesSection({ shop }: { shop: Shop }) {
   );
 }
 
-function PageStatusSection({ shop }: { shop: Shop }) {
-  const status = {
-    connected: <Badge tone="good">Connected</Badge>,
-    reconnect: <Badge tone="bad">Reconnect needed</Badge>,
-    not_connected: <Badge tone="closed">Not connected</Badge>,
-  }[shop.pageStatus];
+type RuleDraft = { kind: AdvanceRule["kind"]; amount: string };
+const toDraft = (rule: AdvanceRule): RuleDraft => ({ kind: rule.kind, amount: rule.amount ? String(rule.amount) : "" });
+const ruleError = (rule: RuleDraft) => (rule.kind === "fixed" && !wholeNumber(rule.amount) ? "Enter a whole number above 0." : null);
+const toRule = (rule: RuleDraft, saved: AdvanceRule): AdvanceRule => ({ kind: rule.kind, amount: wholeNumber(rule.amount) ?? saved.amount });
+
+function AdvanceFields({ label, charge, rule, onChange }: { label: string; charge: number; rule: RuleDraft; onChange: (rule: RuleDraft) => void }) {
   return (
-    <Setting title="Facebook Page" action={status}>
-      <p className="font-medium">{shop.pageName}</p>
-      <p className="text-[0.9375rem] text-muted">Sample status. Your Page is not connected to this build.</p>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Field label={label}>
+        {(p) => (
+          <Select {...p} value={rule.kind} onChange={(e) => onChange({ ...rule, kind: e.target.value as AdvanceRule["kind"] })}>
+            <option value="none">No advance</option>
+            <option value="delivery">Delivery charge ({money(charge)})</option>
+            <option value="fixed">Fixed amount</option>
+          </Select>
+        )}
+      </Field>
+      {rule.kind === "fixed" && (
+        <Field label={`${label} amount (৳)`} error={ruleError(rule)}>
+          {(p) => <Input {...p} inputMode="numeric" value={rule.amount} onChange={(e) => onChange({ ...rule, amount: e.target.value })} />}
+        </Field>
+      )}
+    </div>
+  );
+}
+
+function AdvanceSection({ shop }: { shop: Shop }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [inside, setInside] = useState(toDraft(shop.advanceInsideDhaka));
+  const [outside, setOutside] = useState(toDraft(shop.advanceOutsideDhaka));
+  const [wallet, setWallet] = useState(shop.advanceWallet);
+  const [number, setNumber] = useState(shop.advanceNumber);
+
+  // The content loads after the page, so a link to #advance has to scroll here.
+  useEffect(() => {
+    if (window.location.hash !== "#advance") return;
+    const frame = requestAnimationFrame(() => box.current?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const advanceNumber = normalizePhone(number);
+  const advanceInsideDhaka = toRule(inside, shop.advanceInsideDhaka);
+  const advanceOutsideDhaka = toRule(outside, shop.advanceOutsideDhaka);
+  const same = (a: AdvanceRule, b: AdvanceRule) => a.kind === b.kind && (a.kind !== "fixed" || a.amount === b.amount);
+
+  return (
+    <Setting title="Advance payments">
+      <div ref={box} id="advance" className="flex scroll-mt-32 flex-col gap-3">
+        <AdvanceFields label="Inside Dhaka" charge={shop.deliveryInsideDhaka} rule={inside} onChange={setInside} />
+        <AdvanceFields label="Outside Dhaka" charge={shop.deliveryOutsideDhaka} rule={outside} onChange={setOutside} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Customers pay with">
+            {(p) => (
+              <Select {...p} value={wallet} onChange={(e) => setWallet(e.target.value as Wallet)}>
+                {["bKash", "Nagad", "Rocket"].map((w) => (
+                  <option key={w}>{w}</option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Your number" error={advanceNumber ? null : "Enter a mobile number like 01712345678."}>
+            {(p) => <Input {...p} inputMode="tel" value={number} onChange={(e) => setNumber(e.target.value)} />}
+          </Field>
+        </div>
+        <p className="text-sm text-muted">Customers pay you directly. Your team checks each payment on the order.</p>
+      </div>
+      <SaveRow
+        changed={!same(advanceInsideDhaka, shop.advanceInsideDhaka) || !same(advanceOutsideDhaka, shop.advanceOutsideDhaka) || wallet !== shop.advanceWallet || advanceNumber !== shop.advanceNumber}
+        valid={Boolean(advanceNumber) && !ruleError(inside) && !ruleError(outside)}
+        onSave={async () => {
+          if (!advanceNumber) return;
+          await saveShop({ advanceInsideDhaka, advanceOutsideDhaka, advanceWallet: wallet, advanceNumber });
+          setNumber(advanceNumber);
+        }}
+      />
+    </Setting>
+  );
+}
+
+const STATUS: Record<ChannelStatus, ReactNode> = {
+  connected: <Badge tone="good">Connected</Badge>,
+  reconnect: <Badge tone="bad">Reconnect needed</Badge>,
+  not_connected: <Badge tone="closed">Not connected</Badge>,
+};
+
+function PageStatusSection({ shop }: { shop: Shop }) {
+  const [leaving, setLeaving] = useState<"whatsapp" | "instagram" | null>(null);
+  const toggle = (key: "whatsapp" | "instagram", status: ChannelStatus) => saveShop({ [key]: { ...shop[key], status } });
+  const row = (channel: Channel, name: string, status: ChannelStatus, action?: ReactNode) => (
+    <li className="flex min-h-20 flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
+      <div>
+        <ChannelTag channel={channel} />
+        <p className="font-medium">{name}</p>
+      </div>
+      <div className="flex items-center gap-3">
+        {STATUS[status]}
+        {action}
+      </div>
+    </li>
+  );
+  return (
+    <Setting title="Channels">
+      <ul className="divide-y divide-line border-b border-line">
+        {row("messenger", shop.pageName, shop.pageStatus)}
+        {(["whatsapp", "instagram"] as const).map((key) => {
+          const { handle, status } = shop[key];
+          return (
+            <Fragment key={key}>
+              {row(
+                key,
+                handle,
+                status,
+                status === "connected" ? (
+                  <Button aria-label={`Disconnect ${CHANNEL_LABEL[key]}`} onClick={() => setLeaving(key)}>
+                    Disconnect
+                  </Button>
+                ) : (
+                  <Button variant="primary" aria-label={`Connect ${CHANNEL_LABEL[key]}`} onClick={() => toggle(key, "connected")}>
+                    {status === "reconnect" ? "Reconnect" : "Connect"}
+                  </Button>
+                ),
+              )}
+            </Fragment>
+          );
+        })}
+      </ul>
+      <p className="mt-3 text-[0.9375rem] text-muted">Sample status. No real accounts are connected to this build.</p>
+      <Dialog open={Boolean(leaving)} onClose={() => setLeaving(null)} title={`Disconnect ${leaving ? CHANNEL_LABEL[leaving] : ""}?`}>
+        <p className="text-muted">New messages from this channel will stop coming in. Chats you already have stay in the inbox.</p>
+        <div className="mt-5 flex justify-end gap-3">
+          <Button onClick={() => setLeaving(null)}>Keep connected</Button>
+          <Button
+            variant="danger"
+            onClick={async () => {
+              if (leaving) await toggle(leaving, "not_connected");
+              setLeaving(null);
+            }}
+          >
+            Disconnect
+          </Button>
+        </div>
+      </Dialog>
     </Setting>
   );
 }

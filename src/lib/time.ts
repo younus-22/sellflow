@@ -63,6 +63,10 @@ export function formatWhen(at: string | number, now: number): string {
   return `${day.format(new Date(ms))}, ${formatClock(ms)}`;
 }
 
+/** Value for a datetime-local input, in Bangladesh time. */
+export const toDhakaInput = (ms: number) => new Date(ms + OFFSET).toISOString().slice(0, 16);
+export const fromDhakaInput = (value: string) => new Date(`${value}:00+06:00`).getTime();
+
 /** For use in the middle of a sentence. */
 export function formatWhenInline(at: string | number, now: number): string {
   return formatWhen(at, now).replace(/^(Yesterday|Tomorrow)/, (word) => word.toLowerCase());

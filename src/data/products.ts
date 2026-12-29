@@ -2,12 +2,12 @@ import type { Product, StockState, Variant } from "@/lib/types";
 
 // Sample products. Replace them here, or import a CSV on the Products page.
 export const products: Product[] = [
-  { id: "p1", code: "N-101", name: "Meher Block Heel", description: "2 inch block heel, padded sole", url: "" },
-  { id: "p2", code: "N-102", name: "Rupa Loafer", description: "Soft sole, slip-on", url: "" },
-  { id: "p3", code: "N-103", name: "Jhum Flat Sandal", description: "Flat sandal with ankle strap", url: "" },
-  { id: "p4", code: "N-104", name: "Shopno Party Heel", description: "3 inch heel with stone work", url: "" },
-  { id: "p5", code: "N-105", name: "Dhansiri Nagra", description: "Hand-stitched nagra", url: "" },
-  { id: "p6", code: "N-106", name: "Tista Sneaker", description: "Light everyday sneaker", url: "" },
+  { id: "p1", code: "N-101", name: "Meher Block Heel", description: "2 inch block heel, padded sole", url: "", minPrice: null },
+  { id: "p2", code: "N-102", name: "Rupa Loafer", description: "Soft sole, slip-on", url: "", minPrice: null },
+  { id: "p3", code: "N-103", name: "Jhum Flat Sandal", description: "Flat sandal with ankle strap", url: "", minPrice: 900 },
+  { id: "p4", code: "N-104", name: "Shopno Party Heel", description: "3 inch heel with stone work", url: "", minPrice: 2300 },
+  { id: "p5", code: "N-105", name: "Dhansiri Nagra", description: "Hand-stitched nagra", url: "", minPrice: null },
+  { id: "p6", code: "N-106", name: "Tista Sneaker", description: "Light everyday sneaker", url: "", minPrice: 2000 },
 ];
 
 type Row = [productId: string, sku: string, color: string, size: string, price: number, stock: StockState, quantity: number | null, note?: string];

@@ -1,11 +1,12 @@
 "use client";
 
-import { Pencil, Search, Upload } from "lucide-react";
+import { Handshake, Pencil, Search, Upload } from "lucide-react";
 import { useState } from "react";
-import { updateVariant } from "@/lib/data";
+import { setMinPrice, updateVariant } from "@/lib/data";
 import { STOCK_LABEL, money } from "@/lib/orders";
+import { wholeNumber } from "@/lib/sales";
 import { formatWhenInline } from "@/lib/time";
-import type { StockState, Variant, Workspace } from "@/lib/types";
+import type { Product, StockState, Variant, Workspace } from "@/lib/types";
 import { ImportInventory } from "./import-inventory";
 import { Button, DataGate, EmptyState, Field, Input, ListSkeleton, PageBody, Select, StockBadge, cn } from "./ui";
 
@@ -113,10 +114,7 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
       {groups.map(({ product, variants }) => (
         <section key={product.id} className="overflow-hidden rounded-2xl bg-surface shadow-card transition-shadow duration-300 hover:shadow-lift">
           <div className="px-4 pt-4 pb-2 lg:px-6 lg:pt-5">
-            <h2 className="font-semibold">
-              {product.name} <span className="ml-1 text-sm font-normal text-muted">{product.code}</span>
-            </h2>
-            {product.description && <p className="text-[0.9375rem] text-muted">{product.description}</p>}
+            <BargainLimit product={product} variants={data.variants.filter((v) => v.productId === product.id && v.active)} />
           </div>
           <ul className="divide-y divide-line">
             {variants.map((variant) =>
@@ -133,6 +131,9 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
                     </p>
                     <p className="text-sm text-muted">
                       {variant.preorderNote || `Checked ${formatWhenInline(variant.checkedAt, now)}`}
+                      {data.stockWaits.some((w) => w.variantId === variant.id) && (
+                        <span className="block text-accent">Waiting for stock: {data.stockWaits.filter((w) => w.variantId === variant.id).map((w) => w.customerName).join(", ")}</span>
+                      )}
                     </p>
                   </div>
                   {variant.stock === "in_stock" && variant.quantity !== null && (
@@ -153,6 +154,61 @@ function ProductList({ data, now }: { data: Workspace; now: number }) {
           </ul>
         </section>
       ))}
+    </>
+  );
+}
+
+function BargainLimit({ product, variants }: { product: Product; variants: Variant[] }) {
+  const [text, setText] = useState<string | null>(null);
+  const price = Math.min(...variants.map((v) => v.price));
+  const value = text === null ? null : wholeNumber(text);
+  const error = !text?.trim() ? null : !value ? "Enter a whole number above 0." : value >= price ? `Enter less than the price, ${money(price)}.` : null;
+  const valid = text !== null && !error;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="min-w-48 flex-1">
+          <h2 className="font-semibold">
+            {product.name} <span className="ml-1 text-sm font-normal text-muted">{product.code}</span>
+          </h2>
+          {product.description && <p className="text-[0.9375rem] text-muted">{product.description}</p>}
+        </div>
+        {text === null && (
+          <Button
+            variant={product.minPrice ? "ghost" : "secondary"}
+            className={cn("text-[0.9375rem]", Boolean(product.minPrice) && "bg-primary-tint!")}
+            onClick={() => setText(product.minPrice ? String(product.minPrice) : "")}
+          >
+            <Handshake className="size-4" aria-hidden />
+            <span className="sr-only">{product.name}: </span>
+            {product.minPrice ? `Bargains down to ${money(product.minPrice)}` : "Allow bargaining"}
+          </Button>
+        )}
+      </div>
+      {text !== null && (
+        <div className="my-3 flex flex-col gap-3 rounded-xl bg-raised p-4">
+          <Field
+            label="Lowest price (৳)"
+            error={error}
+            hint="The AI never goes below this, and customers never see it. Leave empty to turn bargaining off."
+          >
+            {(p) => <Input {...p} autoFocus inputMode="numeric" className="sm:max-w-48" value={text} onChange={(e) => setText(e.target.value)} />}
+          </Field>
+          <div className="flex justify-end gap-3">
+            <Button onClick={() => setText(null)}>Cancel</Button>
+            <Button
+              variant="primary"
+              disabled={!valid}
+              onClick={async () => {
+                await setMinPrice(product.id, value);
+                setText(null);
+              }}
+            >
+              Save
+            </Button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
