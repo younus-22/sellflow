@@ -39,7 +39,7 @@ export function FollowUpsPage() {
             done: followUps.filter((f) => f.outcome),
           };
           const empty = {
-            today: "All caught up. New follow-ups appear here when they are due.",
+            today: "All caught up. Nobody is waiting on you right now.",
             later: "Nothing planned for later. Choose Remind tomorrow on a follow-up to plan one.",
             done: "Follow-ups you finish are kept here.",
           };

@@ -172,7 +172,7 @@ export async function reviewOrder(id: string, status: "confirmed" | "rejected", 
   const order = state.data.orders.find((o) => o.id === id);
   if (order?.status !== "pending_review") return; // confirming twice has no effect
   patchOrder(id, { status, rejectReason, reviewedBy: actor(), reviewedAt: new Date().toISOString() });
-  notify(`Order #${order.orderNo} ${status}`);
+  notify(status === "confirmed" ? `Order #${order.orderNo} is a sale` : `Order #${order.orderNo} rejected`);
 }
 
 // Delivery -----------------------------------------------------------------

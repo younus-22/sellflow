@@ -73,6 +73,7 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [note, setNote] = useState(order.note);
+  const [landed, setLanded] = useState(false);
 
   const { variants, products, shop } = data;
   const convo = data.conversations.find((c) => c.id === order.conversationId);
@@ -88,6 +89,7 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
     // Open this order's own address first, so it stays on screen after it leaves the list.
     router.replace(`/orders/${order.id}?tab=${tab}`, { scroll: false });
     await reviewOrder(order.id, status, status === "rejected" ? reason.trim() : null);
+    if (status === "confirmed") setLanded(true);
   }
 
   return (
@@ -104,7 +106,9 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
               {convo && <ChannelTag channel={convo.channel} />}
             </p>
           </div>
-          <OrderBadge status={order.status} />
+          <span className={landed ? "sf-land inline-flex" : "inline-flex"}>
+            <OrderBadge status={order.status} />
+          </span>
         </div>
 
         {order.reviewedAt && (

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { ThemeSwitch } from "@/components/theme-switch";
-import { OrderBadge } from "@/components/ui";
+import { LoginStory } from "@/components/login-story";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -26,26 +26,6 @@ function Waves() {
   );
 }
 
-/** What the product does, using the first sample chat. */
-function ChatToOrder() {
-  return (
-    <div aria-hidden="true" className="hidden w-full max-w-md flex-col gap-3 lg:flex">
-      <p className="max-w-[80%] self-start rounded-2xl rounded-bl-md bg-surface px-4 py-3 shadow-card transition duration-300 ease-out hover:-translate-y-1">Meher block heel black 38 ache? Dam koto?</p>
-      <p className="max-w-[80%] self-end rounded-2xl rounded-br-md bg-ink px-4 py-3 text-surface transition duration-300 ease-out hover:-translate-y-1">Ji, stock e ache. Dam 1450 taka.</p>
-      <div className="mt-2 flex items-center justify-between gap-4 rounded-2xl bg-surface p-4 shadow-float transition duration-300 ease-out hover:-translate-y-1.5">
-        <div>
-          <p className="font-semibold">Order #104</p>
-          <p className="text-[0.9375rem] text-muted">Meher Block Heel, Black, 38</p>
-        </div>
-        <div className="flex flex-col items-end gap-1">
-          <p className="font-semibold tabular-nums">৳1,530</p>
-          <OrderBadge status="pending_review" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function LoginPage() {
   return (
     <main className="grid min-h-dvh content-start gap-3 bg-surface p-3 lg:grid-cols-[1.1fr_1fr] lg:content-stretch">
@@ -55,7 +35,7 @@ export default function LoginPage() {
         <p className="max-w-[14ch] text-3xl leading-tight font-semibold tracking-tight text-balance lg:text-5xl">
           Turn conversations into <span className="text-primary-strong">sales.</span>
         </p>
-        <ChatToOrder />
+        <LoginStory />
       </div>
       <div className="flex flex-col px-3 py-6 lg:justify-center lg:px-12">
         <div className="mx-auto w-full max-w-md">
