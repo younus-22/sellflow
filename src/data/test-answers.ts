@@ -1,4 +1,4 @@
-// Prepared answers for the Test chat page. The real AI replaces this file later.
+// Sample questions for the Test chat page. Answers now come from the AI.
 export interface SampleAnswer {
   question: string;
   keywords: string[];
