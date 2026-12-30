@@ -35,6 +35,7 @@ import {
   Section,
   Select,
   StockBadge,
+  cn,
   Textarea,
   buttonClass,
 } from "./ui";
@@ -94,7 +95,7 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
 
   return (
     <>
-      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4 lg:px-6 lg:pt-2 lg:pb-6">
+      <div className={cn("mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4 lg:px-6 lg:pt-2 lg:pb-6", toReview && !editing && "pb-52")}>
         <div className="flex items-center gap-2">
           <Link href={`/orders?tab=${tab}`} aria-label="Back to orders" className="-ml-3 grid size-11 shrink-0 place-items-center lg:hidden">
             <ArrowLeft className="size-5" aria-hidden />
@@ -105,6 +106,7 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
               {formatWhen(order.createdAt, now)}
               {convo && <ChannelTag channel={convo.channel} />}
             </p>
+            {toReview && <p className="mt-1 text-sm text-ink">Waiting for you to check this order.</p>}
           </div>
           <span className={landed ? "sf-land inline-flex" : "inline-flex"}>
             <OrderBadge status={order.status} />
@@ -124,48 +126,53 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
           <EditOrder order={order} data={data} onDone={() => setEditing(false)} />
         ) : (
           <>
-            <Section
-              title="Items"
-              action={
-                editable && (
+            <section className="rounded-2xl bg-surface p-4 shadow-card lg:p-6">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-semibold">What the customer ordered</h2>
+                {editable && (
                   <Button variant="ghost" className="-mr-3" onClick={() => setEditing(true)}>
                     <Pencil className="size-4" aria-hidden />
-                    Edit order
+                    Change this order
                   </Button>
-                )
-              }
-            >
+                )}
+              </div>
               <ul className="divide-y divide-line">
                 {order.items.map((item) => {
                   const variant = variants.find((v) => v.id === item.variantId);
                   return (
-                    <li key={item.variantId} className="flex items-start justify-between gap-4 py-3 first:pt-0">
-                      <div>
+                    <li key={item.variantId} className="flex flex-col gap-2 py-3 first:pt-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                      <div className="min-w-0">
                         <p className="font-medium">{variant ? variantName(variant, products) : "Unknown product"}</p>
-                        <p className="text-muted tabular-nums">
+                        <p className="text-muted">Quantity: {item.quantity}</p>
+                        <p className="tabular-nums text-muted">
+                          Price on this order:{" "}
                           {item.discount ? (
                             <>
                               <s>{money(item.unitPrice)}</s>{" "}
                             </>
                           ) : null}
-                          {money(paidPrice(item))} × {item.quantity}
-                          {item.discount ? " after bargaining" : ""}
+                          {money(paidPrice(item))} each
+                          {item.discount ? ", after you agreed a lower price" : ""}
                         </p>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">
+                        <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
+                          <span className="text-muted">Shop stock when they ordered:</span>
                           <StockBadge stock={item.stockAtSummary} />
                           {item.stockAtSummary === "preorder" && variant?.preorderNote}
-                        </div>
+                        </p>
                       </div>
-                      <p className="font-medium tabular-nums">{money(paidPrice(item) * item.quantity)}</p>
+                      <p className="sm:shrink-0 sm:text-right">
+                        <span className="text-sm text-muted sm:block">Line total </span>
+                        <span className="font-medium tabular-nums">{money(paidPrice(item) * item.quantity)}</span>
+                      </p>
                     </li>
                   );
                 })}
               </ul>
               <dl className="grid grid-cols-[1fr_auto] gap-y-1.5 border-t border-line pt-3 tabular-nums">
-                <dt className="text-muted">Delivery</dt>
+                <dt className="text-muted">Delivery charge</dt>
                 <dd className="text-right">{money(order.delivery)}</dd>
                 <OrderOffer order={order} editable={editable} />
-                <dt className="text-lg font-semibold">Total</dt>
+                <dt className="text-lg font-semibold">Total for this order</dt>
                 <dd className="text-right text-lg font-semibold">{money(orderTotal(order))}</dd>
                 {received && (
                   <>
@@ -173,17 +180,27 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
                     <dd className="text-right font-semibold">{money(codAmount(order))}</dd>
                   </>
                 )}
-                {order.offeredPrice && (
-                  <>
-                    <dt className="mt-2 text-waiting">Customer offered</dt>
-                    <dd className="mt-2 text-right font-semibold text-waiting">{money(order.offeredPrice)}</dd>
-                  </>
-                )}
               </dl>
               {editable && <OfferPicker order={order} data={data} />}
               <Bargain order={order} data={data} />
               <AdvanceBox order={order} data={data} canReply={canReply} />
-            </Section>
+            </section>
+
+            {toReview && changes.length > 0 && (
+              <div role="alert" className="rounded-2xl bg-waiting-tint p-4">
+                <p className="font-semibold text-waiting">The shop price or stock changed</p>
+                <ul className="mt-2 flex flex-col gap-2">
+                  {changes.map((change) => (
+                    <li key={change.label}>
+                      <p>{change.label.replace(/: price$/, ", price").replace(/: stock$/, ", stock")}</p>
+                      <p className="tabular-nums text-ink">
+                        Customer was told {change.before}. It is {change.after} now.
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {order.status === "confirmed" && <DeliverySection order={order} now={now} />}
 
@@ -237,38 +254,30 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
       {toReview && !editing && (
         <div className="sticky bottom-0 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:mx-auto lg:w-[calc(100%-3rem)] lg:max-w-[45rem] lg:rounded-2xl lg:border-0 lg:p-3 lg:shadow-float">
           <div className="mx-auto max-w-3xl">
+            <p className="mb-3 text-sm font-medium text-ink">
+              {changes.length > 0
+                ? "Next step: accept the new price or stock, then confirm."
+                : order.offeredPrice
+                  ? "Next step: answer the price the customer asked for, then confirm."
+                  : "Next step: confirm this order, or reject it."}
+            </p>
             {changes.length > 0 && (
-              <div role="alert" className="mb-3 rounded-xl bg-waiting-tint p-3.5">
-                <p className="font-semibold text-waiting">Changed since the customer said yes</p>
-                <ul className="mt-1.5 flex flex-col gap-1.5">
-                  {changes.map((change) => (
-                    <li key={change.label} className="flex flex-wrap justify-between gap-x-4">
-                      <span>{change.label}</span>
-                      <span className="tabular-nums">
-                        <span className="sr-only">was </span>
-                        <s className="text-muted">{change.before}</s>
-                        <span className="sr-only">, now</span> <strong className="font-semibold">{change.after}</strong>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <Button
-                  className="mt-3 w-full sm:w-auto"
-                  onClick={async () => {
-                    await acceptOrderChanges(order.id);
-                    notify("Order updated to the new values");
-                  }}
-                >
-                  Accept new values
-                </Button>
-              </div>
+              <Button
+                className="mb-3 w-full"
+                onClick={async () => {
+                  await acceptOrderChanges(order.id);
+                  notify("Order updated to the current price and stock");
+                }}
+              >
+                Accept the change
+              </Button>
             )}
             <div className="flex gap-3">
               <Button variant="danger" onClick={() => setRejecting(true)}>
-                Reject
+                Reject this order
               </Button>
               <Button variant="primary" className="flex-1" disabled={changes.length > 0} onClick={() => review("confirmed")}>
-                Confirm order
+                Confirm this order
               </Button>
             </div>
           </div>

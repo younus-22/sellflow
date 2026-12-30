@@ -68,12 +68,15 @@ export function Bargain({ order, data }: { order: Order; data: Workspace }) {
 
   return (
     <div className="mt-4 rounded-xl bg-waiting-tint/60 p-4">
-      <p className="font-semibold">Answer the customer&apos;s offer</p>
-      <p className="mb-3 text-[0.9375rem] text-muted">
-        {floor ? `Your lowest price for this product is ${money(floor)}.` : "Bargaining by the AI is off for this product, so you decide."}
+      <p className="font-semibold">Price the customer asked to pay</p>
+      <p className="mt-1 text-[0.9375rem] text-ink">
+        {order.customerName} asked to pay {money(asked)} for one. This order is {money(item.unitPrice)} each.
+      </p>
+      <p className="mb-3 mt-1 text-[0.9375rem] text-ink">
+        {floor ? `Your lowest price for this product is ${money(floor)}.` : "The automatic helper will not bargain on this product, so you decide."}
       </p>
       <div className="flex flex-wrap items-end gap-2">
-        <Field label="Agreed price for one (৳)" error={error} className="min-w-44 flex-1 sm:max-w-56">
+        <Field label="Price you agree for one (৳)" error={error} className="min-w-44 flex-1 sm:max-w-56">
           {(props) => <Input {...props} inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} />}
         </Field>
         <Button
@@ -83,10 +86,10 @@ export function Bargain({ order, data }: { order: Order; data: Workspace }) {
             notify(`Price set to ${money(price!)}`);
           }}
         >
-          Agree on this price
+          Use this lower price
         </Button>
         <Button variant="ghost" onClick={() => updateOrder(order.id, { offeredPrice: null })}>
-          Keep full price
+          Keep {money(item.unitPrice)}
         </Button>
       </div>
       {below && <p className="mt-2 text-sm font-medium text-bad">This is below your lowest price.</p>}
@@ -123,9 +126,9 @@ export function AdvanceBox({ order, data, canReply }: { order: Order; data: Work
       <div className="mt-4 border-t border-line pt-3">
         {!asking ? (
           <div className="flex flex-wrap items-center justify-between gap-x-3">
-            <p className="text-[0.9375rem] text-muted">{suggested ? `This area usually needs ${money(suggested)} in advance.` : "No advance on this order."}</p>
+            <p className="text-[0.9375rem] text-muted">{suggested ? `This area usually needs ${money(suggested)} paid in advance.` : "No advance payment on this order."}</p>
             <Button variant="ghost" className="-mr-3" onClick={() => setAsking(true)}>
-              Ask for advance
+              Ask for advance payment
             </Button>
           </div>
         ) : (
