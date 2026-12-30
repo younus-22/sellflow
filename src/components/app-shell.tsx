@@ -84,7 +84,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data, status, role, toast } = useData();
   const items = useNavItems();
   const [more, setMore] = useState(false);
-  const inMore = items.slice(4).some((item) => pathname.startsWith(item.href));
+  const phoneHrefs = ["/orders", "/inbox", "/test", "/delivery"];
+  const phoneItems = phoneHrefs.map((href) => items.find((item) => item.href === href)).filter((item) => item !== undefined);
+  const moreItems = items.filter((item) => !phoneHrefs.includes(item.href));
+  const inMore = moreItems.some((item) => pathname.startsWith(item.href));
   const roleName = role === "owner" ? "Owner" : "Moderator";
 
   useEffect(() => {
@@ -181,7 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {!id && (
         <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
-          {nav(items.slice(0, 4), true)}
+          {nav(phoneItems, true)}
           <button type="button" aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore(true)} className={cn(PHONE_ITEM, inMore ? "text-ink" : "text-muted hover:text-ink")}>
             <span className={cn("grid h-8 w-14 place-items-center rounded-full transition-colors", inMore && "bg-primary-tint")}>
               <LayoutGrid className={cn("size-5", inMore && "text-primary-strong")} aria-hidden />
@@ -193,7 +196,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <Dialog open={more && !id} onClose={() => setMore(false)} title="More">
         <nav aria-label="More" className="-mx-2 flex flex-col gap-1">
-          {nav(items.slice(4).map((item) => ({ ...item, group: false })), false)}
+          {nav(moreItems.map((item) => ({ ...item, group: false })), false)}
         </nav>
       </Dialog>
 
