@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, MessageSquare, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, MessageSquare, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -75,6 +75,7 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
   const [reason, setReason] = useState("");
   const [note, setNote] = useState(order.note);
   const [landed, setLanded] = useState(false);
+  const [orderedOpen, setOrderedOpen] = useState(true);
 
   const { variants, products, shop } = data;
   const convo = data.conversations.find((c) => c.id === order.conversationId);
@@ -128,7 +129,18 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
           <>
             <section className="rounded-2xl bg-surface p-4 shadow-card lg:p-6">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">What the customer ordered</h2>
+                <h2>
+                  <button
+                    type="button"
+                    aria-expanded={orderedOpen}
+                    aria-controls="ordered-items"
+                    onClick={() => setOrderedOpen((open) => !open)}
+                    className={buttonClass("secondary")}
+                  >
+                    What the customer ordered
+                    <ChevronDown className={cn("size-4 transition-transform", orderedOpen && "rotate-180")} aria-hidden />
+                  </button>
+                </h2>
                 {editable && (
                   <Button variant="ghost" className="-mr-3" onClick={() => setEditing(true)}>
                     <Pencil className="size-4" aria-hidden />
@@ -136,6 +148,7 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
                   </Button>
                 )}
               </div>
+              <div id="ordered-items" hidden={!orderedOpen}>
               <ul className="divide-y divide-line">
                 {order.items.map((item) => {
                   const variant = variants.find((v) => v.id === item.variantId);
@@ -184,6 +197,7 @@ function OrderDetail({ order, data, now }: { order: Order; data: Workspace; now:
               {editable && <OfferPicker order={order} data={data} />}
               <Bargain order={order} data={data} />
               <AdvanceBox order={order} data={data} canReply={canReply} />
+              </div>
             </section>
 
             {toReview && changes.length > 0 && (
